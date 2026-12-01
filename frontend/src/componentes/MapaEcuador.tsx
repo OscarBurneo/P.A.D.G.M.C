@@ -1,3 +1,4 @@
+﻿import type { FeatureCollection, MultiPolygon } from "geojson";
 import maplibregl from "maplibre-gl";
 import { useEffect, useRef, useState } from "react";
 import "maplibre-gl/dist/maplibre-gl.css";
@@ -34,7 +35,7 @@ export type CapasMapa = {
   agencias: boolean;
 };
 
-const VACIO: GeoJSON.FeatureCollection = { type: "FeatureCollection", features: [] };
+const VACIO: FeatureCollection = { type: "FeatureCollection", features: [] };
 
 const RELLENO_CON_AGENCIA = [
   "case",
@@ -351,7 +352,7 @@ export function MapaEcuador({
     }
     const aplicar = () => {
       const continental = territorio.provincias.filter((item) => !item.es_galapagos && item.contorno);
-      const coleccion: GeoJSON.FeatureCollection = {
+      const coleccion: FeatureCollection = {
         type: "FeatureCollection",
         features: continental.map((item) => ({
           type: "Feature",
@@ -361,13 +362,13 @@ export function MapaEcuador({
             nombre: item.nombre,
             con_agencia: item.con_agencia,
           },
-          geometry: item.contorno as GeoJSON.MultiPolygon,
+          geometry: item.contorno as MultiPolygon,
         })),
       };
       (mapa.getSource("provincias") as maplibregl.GeoJSONSource | undefined)?.setData(coleccion);
       const reales = celdas.length > 0;
       const maximo = Math.max(1, ...celdas.map((celda) => celda.peso));
-      const muestras: GeoJSON.FeatureCollection = reales
+      const muestras: FeatureCollection = reales
         ? {
             type: "FeatureCollection",
             features: celdas.map((celda) => ({
@@ -390,7 +391,7 @@ export function MapaEcuador({
             }
           : VACIO;
       (mapa.getSource("muestras") as maplibregl.GeoJSONSource | undefined)?.setData(muestras);
-      const registrosReales: GeoJSON.FeatureCollection = {
+      const registrosReales: FeatureCollection = {
         type: "FeatureCollection",
         features: puntos.map((punto) => ({
           type: "Feature",
@@ -454,14 +455,14 @@ export function MapaEcuador({
     });
     mapa.on("load", () => {
       const isla = territorio.provincias.find((item) => item.es_galapagos && item.contorno);
-      const data: GeoJSON.FeatureCollection = {
+      const data: FeatureCollection = {
         type: "FeatureCollection",
         features: isla
           ? [
               {
                 type: "Feature",
                 properties: { nombre: isla.nombre },
-                geometry: isla.contorno as GeoJSON.MultiPolygon,
+                geometry: isla.contorno as MultiPolygon,
               },
             ]
           : [],

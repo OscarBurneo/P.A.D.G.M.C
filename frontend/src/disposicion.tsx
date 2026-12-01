@@ -219,14 +219,7 @@ export function Disposicion({ children }: { children: ReactNode }) {
                   Ver solo datos reales
                 </button>
               </div>
-            ) : (
-              <p className="nota ejemplo-off">
-                Datos reales. El corredor, las señales y el índice de expansión siguen como ejemplo.
-                <button type="button" className="secundario" onClick={() => ejemplo.cambiar(true)}>
-                  Mostrar vista de ejemplo
-                </button>
-              </p>
-            )
+            ) : null
           ) : null}
           {children}
         </section>

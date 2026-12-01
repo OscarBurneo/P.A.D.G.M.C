@@ -1,11 +1,11 @@
 /** Escala del calor y de los puntos. El radio va en píxeles de pantalla. */
 
 export const PARADAS_RADIO_CALOR: ReadonlyArray<readonly [number, number]> = [
-  [4, 6],
-  [6, 10],
-  [8, 14],
-  [10, 18],
-  [12, 22],
+  [4, 27],
+  [6, 45],
+  [8, 63],
+  [10, 81],
+  [12, 99],
 ];
 
 export const PARADAS_INTENSIDAD_CALOR: ReadonlyArray<readonly [number, number]> = [

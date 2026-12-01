@@ -12,10 +12,10 @@ describe("escala del calor", () => {
     const enPais = valorEnZoom(PARADAS_RADIO_CALOR, 6);
     const enProvincia = valorEnZoom(PARADAS_RADIO_CALOR, 8);
     const alAcercar = valorEnZoom(PARADAS_RADIO_CALOR, 12);
-    expect(enPais).toBe(10);
-    expect(enProvincia).toBe(14);
-    expect(alAcercar).toBe(22);
-    expect(alAcercar).toBeLessThan(30);
+    expect(enPais).toBe(45);
+    expect(enProvincia).toBe(63);
+    expect(alAcercar).toBe(99);
+    expect(alAcercar).toBeLessThan(120);
     expect(alAcercar / enPais).toBeLessThan(2.5);
   });
 
