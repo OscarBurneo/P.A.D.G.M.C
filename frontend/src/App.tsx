@@ -9,9 +9,8 @@ import { Ingreso } from "./paginas/Ingreso";
 import { Inicio } from "./paginas/Inicio";
 import { Oportunidades } from "./paginas/Oportunidades";
 import { Parametros } from "./paginas/Parametros";
-import { Roles } from "./paginas/Roles";
-import { Usuarios } from "./paginas/Usuarios";
-import { puede, useSesion } from "./sesion";
+import { UsuariosRoles } from "./paginas/UsuariosRoles";
+import { puede, permiteAlguno, useSesion } from "./sesion";
 
 const Mapa = lazy(() => import("./paginas/Mapa").then((modulo) => ({ default: modulo.Mapa })));
 
@@ -85,7 +84,7 @@ export function App() {
         path="/usuarios"
         element={
           <RutaPrivada>
-            {puede(cuenta, "usuarios.leer") ? <Usuarios /> : <SinPermiso />}
+            {permiteAlguno(cuenta, ["usuarios.leer", "roles.leer"]) ? <UsuariosRoles /> : <SinPermiso />}
           </RutaPrivada>
         }
       />
@@ -93,7 +92,7 @@ export function App() {
         path="/roles"
         element={
           <RutaPrivada>
-            {puede(cuenta, "roles.leer") ? <Roles /> : <SinPermiso />}
+            <Navigate to="/usuarios?seccion=roles" replace />
           </RutaPrivada>
         }
       />
