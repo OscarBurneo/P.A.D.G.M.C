@@ -7,7 +7,7 @@ import { type FocoZona, useFoco } from "./foco";
 import { formatoCoordenadas, iniciales } from "./formato";
 import { useMarca } from "./marca";
 import { CAPITULOS, EXTRAS, NOTAS_BITACORA, type Capitulo, type PaginaExtra } from "./navegacion";
-import { puede, useSesion } from "./sesion";
+import { permiteAlguno, puede, useSesion } from "./sesion";
 
 export function Disposicion({ children }: { children: ReactNode }) {
   const { cuenta, cerrar } = useSesion();
@@ -31,8 +31,8 @@ export function Disposicion({ children }: { children: ReactNode }) {
   const [menu, setMenu] = useState(false);
   const [avisos, setAvisos] = useState(false);
 
-  const capitulos = CAPITULOS.filter((enlace) => !enlace.permiso || puede(cuenta, enlace.permiso));
-  const extras = EXTRAS.filter((enlace) => !enlace.permiso || puede(cuenta, enlace.permiso));
+  const capitulos = CAPITULOS.filter((enlace) => permiteAlguno(cuenta, enlace.permiso));
+  const extras = EXTRAS.filter((enlace) => permiteAlguno(cuenta, enlace.permiso));
   const capitulo = CAPITULOS.find((enlace) => coincideRuta(ubicacion.pathname, enlace.a, enlace.fin));
   const extra = EXTRAS.find((enlace) => coincideRuta(ubicacion.pathname, enlace.a));
   const pagina = capitulo ?? extra;
