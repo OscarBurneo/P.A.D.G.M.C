@@ -6,7 +6,7 @@ export type Capitulo = {
   texto: string;
   titulo: string;
   nota: string;
-  permiso: string | null;
+  permiso: string | readonly string[] | null;
   icono: NombreIcono;
   fin?: boolean;
 };
@@ -16,7 +16,7 @@ export type PaginaExtra = {
   texto: string;
   titulo: string;
   nota: string;
-  permiso: string | null;
+  permiso: string | readonly string[] | null;
   icono: NombreIcono;
 };
 
@@ -27,7 +27,7 @@ export const CAPITULOS: Capitulo[] = [
     n: "01",
     texto: "Resumen",
     titulo: "Pulso territorial",
-    nota: "Una lectura ejecutiva de dónde se concentra la demanda y cómo se mueve el potencial.",
+    nota: "Dashboard de inicio: una lectura de los registros por territorio, agencia y periodo.",
     permiso: null,
     icono: "resumen",
     fin: true,
@@ -71,23 +71,15 @@ export const CAPITULOS: Capitulo[] = [
   {
     a: "/usuarios",
     n: "06",
-    texto: "Usuarios",
-    titulo: "Accesos y roles",
-    nota: "Control de permisos para proteger la información geográfica y personal.",
-    permiso: "usuarios.leer",
+    texto: "Usuarios y roles",
+    titulo: "Usuarios y roles",
+    nota: "Cuentas, roles y permisos en una sola pantalla. Los permisos siguen siendo por rol.",
+    permiso: ["usuarios.leer", "roles.leer"],
     icono: "usuarios",
   },
 ];
 
 export const EXTRAS: PaginaExtra[] = [
-  {
-    a: "/roles",
-    texto: "Roles",
-    titulo: "Matriz de permisos",
-    nota: "Permisos por rol, sin excepciones por cuenta. La matriz sigue pendiente de aprobación.",
-    permiso: "roles.leer",
-    icono: "roles",
-  },
   {
     a: "/auditoria",
     texto: "Auditoría",
@@ -120,8 +112,7 @@ export const NOTAS_BITACORA: Record<string, string> = {
   "/oportunidades": "El índice de expansión sigue siendo ilustrativo. El ranking del resumen ya ordena provincias con registros publicados.",
   "/importar": "CSV o XLSX según el contrato propuesto. El flujo es seleccionar, mapear, validar y publicar. Cancelar vale antes de procesar; retirar conserva el archivo.",
   "/fuentes": "Cada lote conserva su archivo. Los límites provinciales tienen ficha de fuente.",
-  "/usuarios": "Desactive accesos que no se utilicen. La API no ofrece reactivar una cuenta.",
-  "/roles": "Los permisos se guardan por rol y aplican en la siguiente solicitud. Importar, publicar y retirar exigen permiso.",
+  "/usuarios": "Desactive accesos que no se utilicen. La API no ofrece reactivar una cuenta. Los permisos se guardan por rol y aplican en la siguiente solicitud.",
   "/auditoria": "Las acciones de cuentas, roles, cobertura e importación quedan en este registro inmutable.",
   "/parametros": "La lista de provincias con agencia es configuración real. El resto de valores sigue pendiente de aprobación.",
   "/ayuda": "Esta guía no modifica datos de la cooperativa.",
