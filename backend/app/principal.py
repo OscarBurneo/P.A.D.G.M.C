@@ -20,6 +20,7 @@ from app.modulos.auth.rutas import router as router_auth
 from app.modulos.auth.servicio import resolver_sesion
 from app.modulos.autorizacion.rutas import router as router_autorizacion
 from app.modulos.cobertura.rutas import router as router_cobertura
+from app.modulos.dashboard.rutas import router as router_dashboard
 from app.modulos.importaciones.rutas import router as router_importaciones
 from app.modulos.mapas.rutas import router as router_mapas
 from app.modulos.salud.rutas import router as router_salud
@@ -76,10 +77,10 @@ async def correlacion(request: Request, call_next):
 
 @app.exception_handler(ErrorAplicacion)
 async def manejar_error(_: Request, exc: ErrorAplicacion) -> JSONResponse:
-    return JSONResponse(
-        status_code=exc.estado,
-        content={"detalle": exc.detalle, "codigo": exc.codigo},
-    )
+    contenido: dict[str, object] = {"detalle": exc.detalle, "codigo": exc.codigo}
+    if exc.errores:
+        contenido["errores"] = exc.errores
+    return JSONResponse(status_code=exc.estado, content=contenido)
 
 
 @app.exception_handler(RequestValidationError)
@@ -142,6 +143,7 @@ app.include_router(router_usuarios)
 app.include_router(router_autorizacion)
 app.include_router(router_auditoria)
 app.include_router(router_mapas)
+app.include_router(router_dashboard)
 app.include_router(router_cobertura)
 app.include_router(router_ubicaciones)
 app.include_router(router_importaciones)

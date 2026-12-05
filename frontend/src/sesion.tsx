@@ -47,3 +47,11 @@ export function useSesion() {
 export function puede(cuenta: Cuenta | null, permiso: string) {
   return Boolean(cuenta?.permisos?.includes(permiso));
 }
+
+export function permiteAlguno(cuenta: Cuenta | null, permiso: string | readonly string[] | null) {
+  if (!permiso) {
+    return true;
+  }
+  const lista = typeof permiso === "string" ? [permiso] : permiso;
+  return lista.some((item) => puede(cuenta, item));
+}
