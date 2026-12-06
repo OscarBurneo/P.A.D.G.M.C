@@ -80,6 +80,13 @@ export function Mapa() {
   const [lista, setLista] = useState<{ total: number; pagina: number; paginas: number; registros: { id: string; provincia: string; canton: string; agencia: string; fecha: string }[] } | null>(null);
   const [densidad, setDensidad] = useState(true);
   const [registros, setRegistros] = useState(true);
+  const [indicador, setIndicador] = useState<"total" | "mora" | "acceso">("total");
+  const [capaIndicador, setCapaIndicador] = useState<{
+    celdas: { longitud: number; latitud: number; peso: number }[];
+    leyenda: LeyendaCalorDatos;
+    regla: string;
+    sintetico: boolean;
+  } | null>(null);
   const [agencias, setAgencias] = useState(true);
   const claveParametros = params.toString();
   const filtros = useMemo(() => borradorDesdeParametros(params), [claveParametros, params]);
@@ -160,6 +167,34 @@ export function Mapa() {
     };
   }, [consultaDatos, vePuntos]);
 
+  useEffect(() => {
+    if (indicador === "total") {
+      setCapaIndicador(null);
+      return;
+    }
+    let vivo = true;
+    const separador = consultaDatos.includes("?") ? "&" : "?";
+    void api<NonNullable<typeof capaIndicador>>(
+      `/api/dashboard/mapa${consultaDatos}${separador}indicador=${indicador}`,
+    )
+      .then((respuesta) => {
+        if (vivo) {
+          setCapaIndicador(Array.isArray(respuesta.celdas) ? respuesta : null);
+        }
+      })
+      .catch(() => {
+        if (vivo) {
+          setCapaIndicador(null);
+        }
+      });
+    return () => {
+      vivo = false;
+    };
+  }, [consultaDatos, indicador]);
+
+  const sintetico = indicador !== "total";
+  const celdasMapa = sintetico ? (capaIndicador?.celdas ?? []) : celdas;
+  const leyendaMapa = sintetico ? (capaIndicador?.leyenda ?? leyenda) : leyenda;
   const capas = useMemo<CapasMapa>(
     () => ({ densidad, registros: vePuntos && registros, agencias }),
     [agencias, densidad, registros, vePuntos],
@@ -374,11 +409,33 @@ export function Mapa() {
       </aside>
 
       <div className="atlas-map">
+        <div className="pestanas" role="tablist" aria-label="Indicador del mapa">
+          {(
+            [
+              ["total", "Total"],
+              ["mora", "Mora"],
+              ["acceso", "Accesibilidad a crédito"],
+            ] as const
+          ).map(([codigo, etiqueta]) => (
+            <button
+              key={codigo}
+              type="button"
+              role="tab"
+              aria-selected={indicador === codigo}
+              onClick={() => setIndicador(codigo)}
+            >
+              {etiqueta}
+            </button>
+          ))}
+        </div>
+        {sintetico ? (
+          <p className="aviso">Regla: no configurado. El calor es sintético y se muestra como ejemplo, a partir de los registros aceptados.</p>
+        ) : null}
         <MapaEcuador
           modo="calor"
           capas={capas}
           ejemplo={vistaEjemplo}
-          celdas={celdas}
+          celdas={celdasMapa}
           puntos={puntos}
           provincia={elegida?.es_galapagos ? null : foco}
           mostrarAviso={false}
@@ -451,7 +508,7 @@ export function Mapa() {
         <p>
           <span className="muestra seleccion" /> Provincia seleccionada
         </p>
-        <LeyendaCalor leyenda={leyenda} zonasEnCero={resumen?.zonas_en_cero ?? []} ejemplo={vistaEjemplo} />
+        <LeyendaCalor leyenda={leyendaMapa} zonasEnCero={resumen?.zonas_en_cero ?? []} ejemplo={vistaEjemplo || sintetico} />
       </div>
       {territorio ? (
         <p className="nota span-leyenda">

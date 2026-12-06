@@ -10,13 +10,13 @@ Los PR #12 y #13 ya estaban fusionados en `main`. Esta rama sale de ese `main`.
 | HU-18 | PDGMC-34 | El resumen de importación muestra aceptadas, observadas, rechazadas y el conteo por regla. | `Importar.tsx`, informe de validación |
 | HU-21 | PDGMC-37 | `GET /api/ubicaciones/{id}/detalle` exige `mapas.detalle`. El nombre y el identificador solo salen ahí. | `test_ficha_solo_para_el_detalle_autorizado` |
 | HU-53 | PDGMC-66 | `GET /api/mapas/puntos` exige `mapas.ver_puntos`, solo del administrador. El calor sigue con `mapas.ver`. | `test_puntos_exige_permiso_y_el_calor_sigue_con_mapas_ver`, `Mapa.test.tsx` |
-| HU-59 | PDGMC-72 | El inicio tiene pestañas Total, Mora y Accesibilidad. Comparten los filtros. Mora y acceso dicen `no configurado` y usan calor sintético. | `test_avisos_y_mapa_sintetico`, `Dashboard.test.tsx` |
+| HU-59 | PDGMC-72 | DD-01: las pestañas Total, Mora y Accesibilidad a crédito están en `/mapa`, encima del mapa geográfico. Comparten los filtros. Total es el calor vigente. Mora y acceso dicen `no configurado` y dibujan calor sintético, etiquetado como ejemplo. El inicio no lleva esas pestañas. | `test_avisos_y_mapa_sintetico`, `Mapa.test.tsx`, `Dashboard.test.tsx` |
 | HU-64 | PDGMC-77 | Cada respuesta lleva `Server-Timing`. `herramientas/medir_rendimiento.py` imprime p50 y p95. El volumen no fijado por el cliente es `__________`. | cabecera en `test_avisos_y_mapa_sintetico` |
 | HU-67 | PDGMC-80 | Esta tabla relaciona cada regla con su historia y su prueba. | este documento |
 | HU-73 | PDGMC-89 | Una pantalla con pestañas. El administrador crea roles, elimina otros con contraseña y ajusta permisos de una cuenta sin cambiar su rol. El rol administrador no se elimina. | `UsuariosRoles.test.tsx`, `test_roles_protegidos_y_ajuste_por_cuenta` |
 
 ## Reglas que siguen pendientes de aprobación
 
-- La regla de mora y la de accesibilidad a crédito: `no configurado`. El calor de esas pestañas es sintético.
+- DD-01: las pestañas Total, Mora y Accesibilidad a crédito viven en la página del mapa, no en el inicio. La regla de mora y la de accesibilidad siguen en `no configurado`. Su calor es sintético y se etiqueta como ejemplo.
 - El catálogo de filtros y la matriz de permisos siguen en versión propuesta.
 - El volumen de la medición de rendimiento: `__________` registros.
