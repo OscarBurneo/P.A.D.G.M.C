@@ -74,6 +74,7 @@ class Usuario(Base):
         nullable=False,
     )
     activo: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    permisos_ajuste: Mapped[list | None] = mapped_column(JSONB, nullable=True)
     creado_en: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=_ahora)
     actualizado_en: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=_ahora)
     rol: Mapped[Rol] = relationship(back_populates="usuarios")

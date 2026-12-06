@@ -23,6 +23,24 @@ class CambioPermisos(BaseModel):
     permisos: list[str] = Field(min_length=1)
 
 
+class AltaRol(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+    codigo: str = Field(min_length=2, max_length=40)
+    nombre: str = Field(min_length=2, max_length=120)
+    descripcion: str = Field(default="", max_length=500)
+    permisos: list[str] = Field(default_factory=list)
+
+
+class BajaRol(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    contrasena: str = Field(min_length=1, max_length=200)
+
+
+class AjusteCuenta(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    permisos: list[str] | None = None
+
+
 @router.get("/api/roles")
 def roles(
     _: Usuario = Depends(exige("roles.leer")),
@@ -57,3 +75,32 @@ def editar_permisos(
     db: Session = Depends(obtener_db),
 ) -> dict:
     return servicio.reemplazar_permisos(db, actor, rol_codigo, datos.permisos)
+
+
+@router.post("/api/roles", status_code=201)
+def crear_rol(
+    datos: AltaRol,
+    actor: Usuario = Depends(exige("permisos.editar")),
+    db: Session = Depends(obtener_db),
+) -> dict:
+    return servicio.crear_rol(db, actor, datos.codigo, datos.nombre, datos.descripcion, datos.permisos)
+
+
+@router.post("/api/roles/{rol_codigo}/eliminar", status_code=204)
+def eliminar_rol(
+    rol_codigo: str,
+    datos: BajaRol,
+    actor: Usuario = Depends(exige("permisos.editar")),
+    db: Session = Depends(obtener_db),
+) -> None:
+    servicio.eliminar_rol(db, actor, rol_codigo, datos.contrasena)
+
+
+@router.put("/api/usuarios/{cuenta_id}/permisos")
+def ajustar_cuenta(
+    cuenta_id: uuid.UUID,
+    datos: AjusteCuenta,
+    actor: Usuario = Depends(exige("permisos.editar")),
+    db: Session = Depends(obtener_db),
+) -> dict:
+    return servicio.ajustar_permisos_cuenta(db, actor, cuenta_id, datos.permisos)

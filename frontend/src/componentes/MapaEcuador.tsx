@@ -19,6 +19,7 @@ import { cargarTerritorio, type Caja, type Territorio } from "../cobertura";
 import { CANTONES_EJEMPLO } from "../datos/ejemplo";
 
 export type PuntoRegistro = {
+  id?: string;
   longitud: number;
   latitud: number;
   provincia: string;
@@ -97,6 +98,7 @@ export function MapaEcuador({
   puntos = [],
   provincia,
   onProvincia,
+  onDetalle,
   mostrarAviso = true,
 }: {
   compacto?: boolean;
@@ -107,6 +109,7 @@ export function MapaEcuador({
   puntos?: PuntoRegistro[];
   provincia: string | null;
   onProvincia?: (codigo: string) => void;
+  onDetalle?: (id: string) => void;
   mostrarAviso?: boolean;
 }) {
   const contenedor = useRef<HTMLDivElement>(null);
@@ -115,6 +118,7 @@ export function MapaEcuador({
   const listo = useRef(false);
   const encuadrePrevio = useRef("");
   const onProvinciaRef = useRef(onProvincia);
+  const onDetalleRef = useRef(onDetalle);
   const [territorio, setTerritorio] = useState<Territorio | null>(null);
   const [error, setError] = useState("");
   const [mapaBaseVisible, setMapaBaseVisible] = useState(false);
@@ -122,6 +126,7 @@ export function MapaEcuador({
   const registros = capas ? capas.registros : modo === "puntos";
   const agencias = capas?.agencias ?? true;
   onProvinciaRef.current = onProvincia;
+  onDetalleRef.current = onDetalle;
 
   useEffect(() => {
     void cargarTerritorio()
@@ -279,6 +284,14 @@ export function MapaEcuador({
           fila.textContent = linea;
           nodo.append(fila);
         }
+        const fichaId = String(evento.features?.[0]?.properties?.id ?? "");
+        if (fichaId && onDetalleRef.current) {
+          const boton = document.createElement("button");
+          boton.type = "button";
+          boton.textContent = "Ver ficha";
+          boton.addEventListener("click", () => onDetalleRef.current?.(fichaId));
+          nodo.append(boton);
+        }
         new maplibregl.Popup({ closeButton: true, offset: 10 }).setLngLat(evento.lngLat).setDOMContent(nodo).addTo(mapa);
       });
       mapa.on("mouseenter", "puntos", () => {
@@ -396,6 +409,7 @@ export function MapaEcuador({
         features: puntos.map((punto) => ({
           type: "Feature",
           properties: {
+            id: punto.id ?? "",
             provincia: punto.provincia,
             canton: punto.canton,
             agencia: punto.agencia,

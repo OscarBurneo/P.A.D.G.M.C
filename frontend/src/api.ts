@@ -8,6 +8,7 @@ export type Cuenta = {
   activo: boolean;
   rol: Rol;
   permisos?: string[];
+  ajuste_permisos?: string[] | null;
   creado_en?: string;
 };
 

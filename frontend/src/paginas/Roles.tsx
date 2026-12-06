@@ -12,7 +12,7 @@ type Respuesta = {
 };
 
 export function Roles() {
-  const { recargar } = useSesion();
+  const { cuenta, recargar } = useSesion();
   const [roles, setRoles] = useState<Rol[]>([]);
   const [permisos, setPermisos] = useState<Permiso[]>([]);
   const [version, setVersion] = useState("");
@@ -20,6 +20,11 @@ export function Roles() {
   const [marcados, setMarcados] = useState<string[]>([]);
   const [mensaje, setMensaje] = useState("");
   const [error, setError] = useState("");
+  const [creando, setCreando] = useState(false);
+  const [borrando, setBorrando] = useState(false);
+  const [nuevo, setNuevo] = useState({ codigo: "", nombre: "", descripcion: "" });
+  const [clave, setClave] = useState("");
+  const esAdmin = cuenta?.rol.codigo === "administrador";
 
   async function cargar() {
     const [catalogoRoles, catalogoPermisos] = await Promise.all([
@@ -75,6 +80,31 @@ export function Roles() {
       </p>
       {error ? <p className="error" role="alert">{error}</p> : null}
       {mensaje ? <p className="ok">{mensaje}</p> : null}
+      {esAdmin ? (
+        <button type="button" onClick={() => setCreando(true)}>Crear rol</button>
+      ) : null}
+      {creando ? (
+        <form
+          className="panel"
+          onSubmit={(evento) => {
+            evento.preventDefault();
+            void api("/api/roles", {
+              method: "POST",
+              body: JSON.stringify({ ...nuevo, permisos: ["sesion.cerrar"] }),
+            }).then(() => {
+              setCreando(false);
+              return cargar();
+            }).catch((causa: unknown) => setError(causa instanceof Error ? causa.message : "No se pudo crear el rol."));
+          }}
+        >
+          <h2>Nuevo rol</h2>
+          <label>Código<input value={nuevo.codigo} onChange={(evento) => setNuevo({ ...nuevo, codigo: evento.target.value })} required /></label>
+          <label>Nombre<input value={nuevo.nombre} onChange={(evento) => setNuevo({ ...nuevo, nombre: evento.target.value })} required /></label>
+          <label>Descripción<input value={nuevo.descripcion} onChange={(evento) => setNuevo({ ...nuevo, descripcion: evento.target.value })} /></label>
+          <button type="submit">Guardar rol</button>
+          <button type="button" className="secundario" onClick={() => setCreando(false)}>Cancelar</button>
+        </form>
+      ) : null}
       <div className="dos-columnas">
         <div className="lista-roles">
           {roles.map((rol) => (
@@ -108,7 +138,34 @@ export function Roles() {
           <button type="button" onClick={() => void guardar()}>
             Guardar permisos
           </button>
+          {esAdmin && seleccion !== "administrador" ? (
+            <button type="button" className="secundario" onClick={() => setBorrando(true)}>
+              Eliminar rol
+            </button>
+          ) : null}
         </fieldset>
+        {borrando ? (
+          <form
+            onSubmit={(evento) => {
+              evento.preventDefault();
+              void api(`/api/roles/${seleccion}/eliminar`, {
+                method: "POST",
+                body: JSON.stringify({ contrasena: clave }),
+              }).then(() => {
+                setBorrando(false);
+                setClave("");
+                return cargar();
+              }).catch((causa: unknown) => setError(causa instanceof Error ? causa.message : "No se pudo eliminar el rol."));
+            }}
+          >
+            <p role="alert">Eliminar «{seleccion}» no se puede deshacer. Confirme su contraseña.</p>
+            <label>
+              Contraseña
+              <input type="password" value={clave} onChange={(evento) => setClave(evento.target.value)} required />
+            </label>
+            <button type="submit">Confirmar eliminación</button>
+          </form>
+        ) : null}
       </div>
     </section>
   );

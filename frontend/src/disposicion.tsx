@@ -7,6 +7,7 @@ import { type FocoZona, useFoco } from "./foco";
 import { formatoCoordenadas, iniciales } from "./formato";
 import { useMarca } from "./marca";
 import { CAPITULOS, EXTRAS, NOTAS_BITACORA, type Capitulo, type PaginaExtra } from "./navegacion";
+import { api } from "./api";
 import { permiteAlguno, puede, useSesion } from "./sesion";
 
 export function Disposicion({ children }: { children: ReactNode }) {
@@ -30,6 +31,7 @@ export function Disposicion({ children }: { children: ReactNode }) {
   const [masAbierto, setMasAbierto] = useState(false);
   const [menu, setMenu] = useState(false);
   const [avisos, setAvisos] = useState(false);
+  const [listaAvisos, setListaAvisos] = useState<{ id: string; texto: string; nivel: string }[]>([]);
 
   const capitulos = CAPITULOS.filter((enlace) => permiteAlguno(cuenta, enlace.permiso));
   const extras = EXTRAS.filter((enlace) => permiteAlguno(cuenta, enlace.permiso));
@@ -144,14 +146,25 @@ export function Disposicion({ children }: { children: ReactNode }) {
                 setAvisos((valor) => !valor);
                 setMenu(false);
                 setMasAbierto(false);
+                void api<{ avisos: { id: string; texto: string; nivel: string }[] }>("/api/avisos")
+                  .then((respuesta) => setListaAvisos(respuesta.avisos ?? []))
+                  .catch(() => setListaAvisos([]));
               }}
             >
               <Icono nombre="campana" />
             </button>
             {avisos ? (
-              <p className="popover" role="status">
-                No hay avisos. Todavía no existen cargas de socios.
-              </p>
+              <div className="popover" role="status">
+                {listaAvisos.length === 0 ? (
+                  <p>No hay avisos de importación.</p>
+                ) : (
+                  <ul>
+                    {listaAvisos.map((aviso) => (
+                      <li key={aviso.id}>{aviso.texto}</li>
+                    ))}
+                  </ul>
+                )}
+              </div>
             ) : null}
           </div>
           <button

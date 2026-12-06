@@ -86,6 +86,8 @@ describe("dashboard de inicio", () => {
         <Dashboard />
       </MemoryRouter>,
     );
+    expect(await screen.findByRole("tab", { name: "Mora" })).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: "Accesibilidad a crédito" })).toBeInTheDocument();
     expect(await screen.findByText("7")).toBeInTheDocument();
     expect(screen.getByText("Abril 2024 · frente a Marzo 2024")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Provincia: Todos" })).toBeInTheDocument();

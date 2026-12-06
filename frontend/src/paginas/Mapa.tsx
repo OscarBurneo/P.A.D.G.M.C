@@ -76,6 +76,8 @@ export function Mapa() {
   const [vigenteVista, setVigenteVista] = useState(false);
   const [error, setError] = useState("");
   const [errorDatos, setErrorDatos] = useState("");
+  const [ficha, setFicha] = useState<{ nombre: string; identificador_socio: string; provincia: string; canton: string; agencia: string; fecha: string } | null>(null);
+  const [lista, setLista] = useState<{ total: number; pagina: number; paginas: number; registros: { id: string; provincia: string; canton: string; agencia: string; fecha: string }[] } | null>(null);
   const [densidad, setDensidad] = useState(true);
   const [registros, setRegistros] = useState(true);
   const [agencias, setAgencias] = useState(true);
@@ -84,6 +86,17 @@ export function Mapa() {
   const consultaDatos = useMemo(() => consultaApi(filtros), [filtros]);
   const foco = filtros.zonas.length === 1 ? filtros.zonas[0] : null;
   const busqueda = (params.get("q") ?? "").trim().toLocaleLowerCase("es");
+
+  useEffect(() => {
+    void api<NonNullable<typeof lista>>(`/api/ubicaciones/registros${consultaDatos ? `${consultaDatos}&` : "?"}limite=8`)
+      .then((respuesta) => setLista(Array.isArray(respuesta.registros) ? respuesta : null))
+      .catch(() => setLista(null));
+  }, [consultaDatos]);
+
+  async function abrirFicha(id: string) {
+    const respuesta = await api<NonNullable<typeof ficha>>(`/api/ubicaciones/${id}/detalle`);
+    setFicha(respuesta);
+  }
 
   useEffect(() => {
     void cargarTerritorio()
@@ -370,6 +383,7 @@ export function Mapa() {
           provincia={elegida?.es_galapagos ? null : foco}
           mostrarAviso={false}
           onProvincia={(codigo) => elegir(codigo)}
+          onDetalle={(id) => void abrirFicha(id)}
         />
         <div className="map-readout">
           <span>Zona en foco</span>
@@ -446,6 +460,32 @@ export function Mapa() {
       ) : (
         <p className="estado span-leyenda">Cargando los límites provinciales…</p>
       )}
+      {lista ? (
+        <section className="panel span-completo" aria-label="Registros disponibles">
+          <h2>Registros disponibles</h2>
+          <p>{lista.total} en la selección. Esta lista no muestra nombre ni identificador.</p>
+          <table>
+            <tbody>
+              {lista.registros.map((fila) => (
+                <tr key={fila.id}>
+                  <td>{fila.provincia}</td>
+                  <td>{fila.canton}</td>
+                  <td>{fila.agencia}</td>
+                  <td>{fila.fecha}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </section>
+      ) : null}
+      {ficha ? (
+        <section className="panel span-completo" aria-label="Ficha del registro">
+          <h2>Ficha autorizada</h2>
+          <p>{ficha.nombre} · {ficha.identificador_socio}</p>
+          <p>{ficha.provincia}, {ficha.canton} · {ficha.agencia} · {ficha.fecha}</p>
+          <button type="button" onClick={() => setFicha(null)}>Cerrar ficha</button>
+        </section>
+      ) : null}
     </div>
   );
 }

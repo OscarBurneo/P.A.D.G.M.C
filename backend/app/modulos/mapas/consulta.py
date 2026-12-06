@@ -197,6 +197,7 @@ def puntos(db: Session, seleccion: Seleccion) -> dict:
         text(
             f"""
             SELECT
+                u.id::text AS id,
                 ST_X(u.geom) AS x,
                 ST_Y(u.geom) AS y,
                 u.atributos_socio->>'provincia' AS provincia,
@@ -220,6 +221,7 @@ def puntos(db: Session, seleccion: Seleccion) -> dict:
         "total_registros": total_entero,
         "puntos": [
             {
+                "id": fila.id,
                 "longitud": float(fila.x),
                 "latitud": float(fila.y),
                 "provincia": fila.provincia or "",

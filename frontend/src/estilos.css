@@ -1170,6 +1170,8 @@ a.ranking-fila:hover { border-color: var(--blue-medium); }
 .source-card mark.review { color: #7b5b00; background: #fff4c7; }
 .enlaces-fuente { overflow-wrap: anywhere; }
 
+.calor-indicador { display: flex; flex-wrap: wrap; gap: 4px; min-height: 48px; margin: 8px 0; }
+.calor-indicador i { width: 18px; height: 18px; border-radius: 4px; }
 .pestanas { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 16px; }
 .pestanas button {
   border: 1px solid var(--line);

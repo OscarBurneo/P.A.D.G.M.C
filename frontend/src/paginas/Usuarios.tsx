@@ -281,6 +281,18 @@ export function Usuarios() {
                   )}
                 </span>
                 <span className="area">{item.identificador}</span>
+                {cuenta?.rol.codigo === "administrador" ? (
+                  <button
+                    type="button"
+                    className="secundario"
+                    onClick={() => void api(`/api/usuarios/${item.id}/permisos`, {
+                      method: "PUT",
+                      body: JSON.stringify({ permisos: ["sesion.cerrar", "mapas.ver"] }),
+                    }).then(() => cargar())}
+                  >
+                    Ajustar permisos sin cambiar el rol
+                  </button>
+                ) : null}
                 <button
                   type="button"
                   className="access-switch"

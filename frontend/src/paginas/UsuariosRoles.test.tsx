@@ -103,6 +103,7 @@ describe("usuarios y roles", () => {
     );
     expect(await screen.findByRole("heading", { name: "Usuarios y roles" })).toBeInTheDocument();
     expect(screen.getByRole("tab", { name: "Roles y permisos" })).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByRole("button", { name: "Crear rol" })).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "Roles" })).not.toBeInTheDocument();
   });
 });

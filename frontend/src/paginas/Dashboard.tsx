@@ -3,6 +3,7 @@ import { useSearchParams } from "react-router-dom";
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { api } from "../api";
 import { cantonesDe, DesplegableFiltro, type DominiosFiltro } from "../componentes/DesplegableFiltro";
+import { LeyendaCalor, type LeyendaCalorDatos } from "../componentes/LeyendaCalor";
 import { SelectorFecha } from "../componentes/SelectorFecha";
 import {
   borradorDesdeParametros,
@@ -60,6 +61,14 @@ export function Dashboard() {
   const [dominios, setDominios] = useState<DominiosFiltro | null>(null);
   const [resumen, setResumen] = useState<ResumenDashboard | null>(null);
   const [error, setError] = useState("");
+  const [indicador, setIndicador] = useState<"total" | "mora" | "acceso">("total");
+  const [mapaIndicador, setMapaIndicador] = useState<{
+    celdas: { longitud: number; latitud: number; peso: number }[];
+    leyenda: LeyendaCalorDatos;
+    regla: string;
+    sintetico: boolean;
+    indicador: string;
+  } | null>(null);
   const filtros = useMemo(() => borradorDesdeParametros(params), [params]);
   const consulta = useMemo(() => consultaApi({ ...filtros, zonas: [] }), [filtros]);
 
@@ -89,6 +98,13 @@ export function Dashboard() {
       vivo = false;
     };
   }, [consulta]);
+
+  useEffect(() => {
+    const separador = consulta.includes("?") ? "&" : "?";
+    void api<NonNullable<typeof mapaIndicador>>(`/api/dashboard/mapa${consulta}${separador}indicador=${indicador}`)
+      .then((respuesta) => setMapaIndicador(respuesta.celdas ? respuesta : null))
+      .catch(() => setMapaIndicador(null));
+  }, [consulta, indicador]);
 
   function aplicar(parcial: Partial<BorradorFiltros>) {
     setParams(escribirFiltros(params, { ...filtros, ...parcial }), { replace: true });
@@ -159,6 +175,32 @@ export function Dashboard() {
           minimo={filtros.fechaDesde || undefined}
           onChange={(valor) => aplicar({ fechaHasta: valor })}
         />
+      </section>
+      <div className="pestanas" role="tablist" aria-label="Indicadores del mapa">
+        {(
+          [
+            ["total", "Total"],
+            ["mora", "Mora"],
+            ["acceso", "Accesibilidad a crédito"],
+          ] as const
+        ).map(([codigo, etiqueta]) => (
+          <button key={codigo} type="button" role="tab" aria-selected={indicador === codigo} onClick={() => setIndicador(codigo)}>
+            {etiqueta}
+          </button>
+        ))}
+      </div>
+      <section className="panel panel-dashboard" aria-label="Mapa del indicador">
+        <h2>{indicador === "acceso" ? "Accesibilidad a crédito" : indicador === "mora" ? "Mora" : "Total"}</h2>
+        {mapaIndicador?.regla === "no configurado" ? <p className="aviso">Regla: no configurado. El calor es sintético.</p> : null}
+        <div className="calor-indicador" aria-hidden="true">
+          {(mapaIndicador?.celdas ?? []).slice(0, 24).map((celda) => (
+            <i
+              key={`${celda.longitud}-${celda.latitud}`}
+              style={{ opacity: Math.min(1, 0.25 + celda.peso / 8), background: "#003B68" }}
+            />
+          ))}
+        </div>
+        <LeyendaCalor leyenda={mapaIndicador?.leyenda ?? null} zonasEnCero={[]} ejemplo={Boolean(mapaIndicador?.sintetico)} />
       </section>
       {hayFiltros(filtros) ? (
         <ul className="filtros-activos" aria-label="Filtros activos">
