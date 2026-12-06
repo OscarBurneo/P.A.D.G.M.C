@@ -1354,6 +1354,11 @@ select {
   font-weight: 500;
 }
 .formulario { display: grid; gap: 0.75rem; max-width: 480px; }
+.ficha-socio { display: grid; grid-template-columns: minmax(280px, 440px) minmax(0, 1fr); gap: 16px; align-items: start; }
+.ficha-socio .mapa-ecuador { min-height: 420px; }
+@media (max-width: 860px) {
+  .ficha-socio { grid-template-columns: 1fr; }
+}
 .filtros { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; }
 .tabla-contenedor { overflow-x: auto; }
 table { width: 100%; border-collapse: collapse; background: white; }

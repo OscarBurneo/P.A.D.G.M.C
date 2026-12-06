@@ -6,7 +6,7 @@ from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from app.errores import ErrorAplicacion
-from app.modulos.analitica.indice import CONDICION_ACEPTADA
+from app.modulos.analitica.indice import CONDICION_VIGENTE
 
 _LIMITE = 50
 
@@ -25,7 +25,7 @@ def registros(
     pagina = max(1, pagina)
     limite = min(_LIMITE, max(1, limite))
     desplazamiento = (pagina - 1) * limite
-    filtros = ["l.estado = 'completado'", CONDICION_ACEPTADA]
+    filtros = [CONDICION_VIGENTE]
     params: dict = {"limite": limite, "desplazamiento": desplazamiento}
     if provincia.strip():
         filtros.append("btrim(u.atributos_socio->>'provincia') = :provincia")
@@ -49,7 +49,7 @@ def registros(
             f"""
             SELECT count(*)
             FROM ubicaciones u
-            JOIN lotes_importacion l ON l.id = u.lote_id
+            LEFT JOIN lotes_importacion l ON l.id = u.lote_id
             WHERE {donde}
             """
         ),
@@ -67,7 +67,7 @@ def registros(
                 btrim(coalesce(u.atributos_socio->>'agencia', '')) AS agencia,
                 btrim(coalesce(u.atributos_socio->>'fecha', '')) AS fecha
             FROM ubicaciones u
-            JOIN lotes_importacion l ON l.id = u.lote_id
+            LEFT JOIN lotes_importacion l ON l.id = u.lote_id
             WHERE {donde}
             ORDER BY u.atributos_socio->>'fecha' DESC, u.id
             LIMIT :limite OFFSET :desplazamiento
@@ -110,10 +110,9 @@ def detalle(db: Session, ubicacion_id: uuid.UUID) -> dict:
                 ST_Y(u.geom) AS latitud,
                 u.atributos_socio AS atributos
             FROM ubicaciones u
-            JOIN lotes_importacion l ON l.id = u.lote_id
+            LEFT JOIN lotes_importacion l ON l.id = u.lote_id
             WHERE u.id = :id
-              AND l.estado = 'completado'
-              AND {CONDICION_ACEPTADA}
+              AND {CONDICION_VIGENTE}
             """
         ),
         {"id": ubicacion_id},

@@ -13,6 +13,7 @@ import { UsuariosRoles } from "./paginas/UsuariosRoles";
 import { puede, permiteAlguno, useSesion } from "./sesion";
 
 const Mapa = lazy(() => import("./paginas/Mapa").then((modulo) => ({ default: modulo.Mapa })));
+const RegistroSocio = lazy(() => import("./paginas/RegistroSocio").then((modulo) => ({ default: modulo.RegistroSocio })));
 
 function RutaPrivada({ children }: { children: ReactNode }) {
   const { cargando, cuenta } = useSesion();
@@ -77,6 +78,16 @@ export function App() {
         element={
           <RutaPrivada>
             <Ayuda />
+          </RutaPrivada>
+        }
+      />
+      <Route
+        path="/registro-socio"
+        element={
+          <RutaPrivada>
+            <Suspense fallback={<p className="estado">Cargando la ficha…</p>}>
+              <RegistroSocio />
+            </Suspense>
           </RutaPrivada>
         }
       />

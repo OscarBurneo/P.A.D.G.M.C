@@ -48,7 +48,7 @@ export async function api<T>(ruta: string, opciones: RequestInit = {}): Promise<
     const extra = (cuerpo.errores ?? [])
       .map((error) => `${error.campo}: ${error.mensaje}`)
       .join(" ");
-    throw new ErrorApi(extra || cuerpo.detalle || "No se pudo completar la operación.", respuesta.status);
+    throw new ErrorApi(extra || cuerpo.detalle || "No se pudo completar la operación.", respuesta.status, cuerpo.errores ?? []);
   }
   return cuerpo as T;
 }

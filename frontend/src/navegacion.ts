@@ -77,6 +77,15 @@ export const CAPITULOS: Capitulo[] = [
     permiso: ["usuarios.leer", "roles.leer"],
     icono: "usuarios",
   },
+  {
+    a: "/registro-socio",
+    n: "07",
+    texto: "Registrar socio",
+    titulo: "Registro de potenciales socios",
+    nota: "Ficha de un potencial socio, con la ubicación marcada en el mapa.",
+    permiso: null,
+    icono: "personas",
+  },
 ];
 
 export const EXTRAS: PaginaExtra[] = [
@@ -112,6 +121,7 @@ export const NOTAS_BITACORA: Record<string, string> = {
   "/oportunidades": "El índice de expansión sigue siendo ilustrativo. El ranking del resumen ya ordena provincias con registros publicados.",
   "/importar": "CSV o XLSX según el contrato propuesto. El flujo es seleccionar, mapear, validar y publicar. Cancelar vale antes de procesar; retirar conserva el archivo.",
   "/fuentes": "Cada lote conserva su archivo. Los límites provinciales tienen ficha de fuente.",
+  "/registro-socio": "El identificador lo asigna el sistema. El barrio es texto libre. El punto se contrasta con la provincia porque no hay contorno de cantón.",
   "/usuarios": "Desactive accesos que no se utilicen. La API no ofrece reactivar una cuenta. Los permisos se guardan por rol y aplican en la siguiente solicitud.",
   "/auditoria": "Las acciones de cuentas, roles, cobertura e importación quedan en este registro inmutable.",
   "/parametros": "La lista de provincias con agencia es configuración real. El resto de valores sigue pendiente de aprobación.",

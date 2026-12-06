@@ -26,6 +26,7 @@ from app.modulos.dashboard.rutas import router as router_dashboard
 from app.modulos.importaciones.rutas import router as router_importaciones
 from app.modulos.mapas.rutas import router as router_mapas
 from app.modulos.salud.rutas import router as router_salud
+from app.modulos.socios.rutas import router as router_socios
 from app.modulos.ubicaciones.rutas import router as router_ubicaciones
 from app.modulos.usuarios.rutas import router as router_usuarios
 from app.modulos.validacion.rutas import router as router_validacion
@@ -143,6 +144,7 @@ def raiz() -> dict:
 
 
 app.include_router(router_salud)
+app.include_router(router_socios)
 app.include_router(router_auth)
 app.include_router(router_usuarios)
 app.include_router(router_autorizacion)

@@ -28,6 +28,7 @@ def sembrar(db: Session) -> None:
     roles = _roles(db)
     _matriz(db, roles, permisos)
     _puntos_para_admin(db, roles, permisos)
+    _ficha_para_admin(db, roles, permisos)
     _parametros(db)
     _admin(db, roles["administrador"])
     sembrar_geografia(db)
@@ -87,6 +88,19 @@ def _puntos_para_admin(db: Session, roles: dict[str, Rol], permisos: dict[str, P
 
     rol = roles.get("administrador")
     permiso = permisos.get("mapas.ver_puntos")
+    if rol is None or permiso is None:
+        return
+    existente = db.scalar(select(RolPermiso).where(RolPermiso.rol_id == rol.id, RolPermiso.permiso_id == permiso.id))
+    if existente is None:
+        db.add(RolPermiso(rol_id=rol.id, permiso_id=permiso.id))
+        db.flush()
+
+
+def _ficha_para_admin(db: Session, roles: dict[str, Rol], permisos: dict[str, Permiso]) -> None:
+    """El rol usuario no registra socios. Solo el administrador recibe el alta de ficha."""
+
+    rol = roles.get("administrador")
+    permiso = permisos.get("registros.crear")
     if rol is None or permiso is None:
         return
     existente = db.scalar(select(RolPermiso).where(RolPermiso.rol_id == rol.id, RolPermiso.permiso_id == permiso.id))

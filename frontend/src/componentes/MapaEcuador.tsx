@@ -99,6 +99,7 @@ export function MapaEcuador({
   provincia,
   onProvincia,
   onDetalle,
+  onMarcar,
   mostrarAviso = true,
 }: {
   compacto?: boolean;
@@ -110,6 +111,7 @@ export function MapaEcuador({
   provincia: string | null;
   onProvincia?: (codigo: string) => void;
   onDetalle?: (id: string) => void;
+  onMarcar?: (longitud: number, latitud: number) => void;
   mostrarAviso?: boolean;
 }) {
   const contenedor = useRef<HTMLDivElement>(null);
@@ -119,6 +121,7 @@ export function MapaEcuador({
   const encuadrePrevio = useRef("");
   const onProvinciaRef = useRef(onProvincia);
   const onDetalleRef = useRef(onDetalle);
+  const onMarcarRef = useRef(onMarcar);
   const [territorio, setTerritorio] = useState<Territorio | null>(null);
   const [error, setError] = useState("");
   const [mapaBaseVisible, setMapaBaseVisible] = useState(false);
@@ -127,6 +130,7 @@ export function MapaEcuador({
   const agencias = capas?.agencias ?? true;
   onProvinciaRef.current = onProvincia;
   onDetalleRef.current = onDetalle;
+  onMarcarRef.current = onMarcar;
 
   useEffect(() => {
     void cargarTerritorio()
@@ -311,6 +315,11 @@ export function MapaEcuador({
           "circle-stroke-width": 2,
           "circle-stroke-color": "#003B68",
         },
+      });
+      mapa.on("click", (evento) => {
+        if (onMarcarRef.current && evento.lngLat) {
+          onMarcarRef.current(evento.lngLat.lng, evento.lngLat.lat);
+        }
       });
       mapa.on("click", "relleno", (evento) => {
         const codigo = evento.features?.[0]?.properties?.codigo;
