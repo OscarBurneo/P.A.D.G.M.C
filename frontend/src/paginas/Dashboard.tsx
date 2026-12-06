@@ -200,7 +200,7 @@ export function Dashboard() {
             />
           ))}
         </div>
-        <LeyendaCalor leyenda={mapaIndicador?.leyenda ?? null} zonasEnCero={[]} ejemplo={Boolean(mapaIndicador?.sintetico)} />
+        <LeyendaCalor leyenda={mapaIndicador?.leyenda ?? null} zonasEnCero={[]} ejemplo={false} />
       </section>
       {hayFiltros(filtros) ? (
         <ul className="filtros-activos" aria-label="Filtros activos">
