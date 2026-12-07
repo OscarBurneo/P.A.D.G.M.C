@@ -299,7 +299,7 @@ export function MapaEcuador({
           });
           onErrorUbicacionRef.current?.(texto ?? "No se pudo obtener la ubicación. Puede marcar el punto en el mapa.");
         });
-        mapa.addControl(control, "top-right");
+        mapa.addControl(control, "top-left");
       }
       mapa.addLayer({
         id: "calor",
