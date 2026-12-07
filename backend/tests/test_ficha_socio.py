@@ -125,6 +125,17 @@ def test_rechaza_duplicado_lista_busca_y_elimina(admin: TestClient, db: Session)
     assert db.execute(text("SELECT count(*) FROM ubicaciones")).scalar() == 0
 
 
+def test_provincia_del_punto_usa_el_limite_provincial(admin: TestClient) -> None:
+    loja = admin.get("/api/socios/provincia", params={"latitud": -3.99313, "longitud": -79.20422})
+    assert loja.status_code == 200, loja.text
+    assert loja.json()["provincia"]["nombre"] == "Loja"
+    fuera = admin.get("/api/socios/provincia", params={"latitud": 40, "longitud": -70})
+    assert fuera.status_code == 200, fuera.text
+    assert fuera.json()["provincia"] is None
+    invalida = admin.get("/api/socios/provincia", params={"latitud": 91, "longitud": 0})
+    assert invalida.status_code == 422
+
+
 def test_sin_permiso_no_registra(admin: TestClient) -> None:
     creado = admin.post(
         "/api/usuarios",

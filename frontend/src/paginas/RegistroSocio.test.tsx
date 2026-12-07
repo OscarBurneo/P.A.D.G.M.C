@@ -72,6 +72,9 @@ describe("ficha de potencial socio", () => {
       if (ruta === "/api/socios/catalogo") {
         return Promise.resolve(catalogo);
       }
+      if (ruta.startsWith("/api/socios/provincia")) {
+        return Promise.resolve({ provincia: { codigo: "loja", nombre: "Loja" } });
+      }
       if (ruta.startsWith("/api/socios/recientes")) {
         const vacio = ruta.includes("texto=nada");
         return Promise.resolve({ registros: vacio ? [] : [registro] });
@@ -138,5 +141,63 @@ describe("ficha de potencial socio", () => {
     await usuario.type(screen.getByRole("textbox", { name: "Buscar" }), "nada");
     await usuario.click(screen.getByRole("button", { name: "Buscar" }));
     expect(api.mock.calls.some((llamada) => String(llamada[0]).includes("texto=nada"))).toBe(true);
+  });
+
+  it("copia la ubicación del navegador al socio y preselecciona la provincia", async () => {
+    const usuario = userEvent.setup();
+    Object.defineProperty(window, "isSecureContext", { configurable: true, value: true });
+    Object.defineProperty(navigator, "geolocation", {
+      configurable: true,
+      value: {
+        getCurrentPosition: (exito: PositionCallback) =>
+          exito({
+            coords: {
+              longitude: -79.20422,
+              latitude: -3.99313,
+              accuracy: 25,
+              altitude: null,
+              altitudeAccuracy: null,
+              heading: null,
+              speed: null,
+              toJSON: () => ({}),
+            },
+            timestamp: Date.now(),
+            toJSON: () => ({}),
+          }),
+      },
+    });
+    render(<RegistroSocio />);
+    await screen.findByDisplayValue("PS-TEST01");
+    await usuario.click(screen.getByRole("button", { name: "Usar mi ubicación" }));
+    expect(await screen.findByText(/Ubicación aplicada en Loja/)).toBeInTheDocument();
+    expect(screen.getByRole("combobox", { name: "Provincia" })).toHaveValue("Loja");
+    expect(screen.getByRole("combobox", { name: "Cantón" })).toHaveValue("");
+    expect(screen.getByText(/Punto del socio: -3\.99313, -79\.20422/)).toBeInTheDocument();
+    expect(screen.getByText(/25 m/)).toBeInTheDocument();
+  });
+
+  it("avisa si el navegador niega la ubicación y deja el formulario usable", async () => {
+    const usuario = userEvent.setup();
+    Object.defineProperty(window, "isSecureContext", { configurable: true, value: true });
+    Object.defineProperty(navigator, "geolocation", {
+      configurable: true,
+      value: {
+        getCurrentPosition: (_exito: PositionCallback, fallo?: PositionErrorCallback) =>
+          fallo?.({
+            code: 1,
+            message: "denied",
+            PERMISSION_DENIED: 1,
+            POSITION_UNAVAILABLE: 2,
+            TIMEOUT: 3,
+          } as GeolocationPositionError),
+      },
+    });
+    render(<RegistroSocio />);
+    await screen.findByDisplayValue("PS-TEST01");
+    await usuario.type(screen.getByRole("textbox", { name: "Nombre" }), "Ana");
+    await usuario.click(screen.getByRole("button", { name: "Usar mi ubicación" }));
+    expect(await screen.findByText(/no permitió leer la ubicación/i)).toBeInTheDocument();
+    expect(screen.getByRole("textbox", { name: "Nombre" })).toHaveValue("Ana");
+    expect(screen.getByRole("button", { name: "Guardar registro" })).toBeEnabled();
   });
 });

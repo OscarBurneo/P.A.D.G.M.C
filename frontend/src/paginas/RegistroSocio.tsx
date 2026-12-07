@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { ErrorApi, api } from "../api";
 import { MapaEcuador, type CapasMapa } from "../componentes/MapaEcuador";
+import { leerUbicacionActual, type LecturaUbicacion } from "../geolocalizacion";
 import { puede, useSesion } from "../sesion";
 
 type Provincia = { codigo: string; nombre: string };
@@ -40,6 +41,9 @@ export function RegistroSocio() {
   const [canton, setCanton] = useState("");
   const [barrio, setBarrio] = useState("");
   const [marca, setMarca] = useState<{ longitud: number; latitud: number } | null>(null);
+  const [ubicacionUsuario, setUbicacionUsuario] = useState<LecturaUbicacion | null>(null);
+  const [avisoUbicacion, setAvisoUbicacion] = useState("");
+  const [buscandoUbicacion, setBuscandoUbicacion] = useState(false);
   const [errores, setErrores] = useState<Record<string, string>>({});
   const [aviso, setAviso] = useState("");
   const [texto, setTexto] = useState("");
@@ -76,6 +80,49 @@ export function RegistroSocio() {
 
   function mensaje(campo: string) {
     return errores[campo] ?? "";
+  }
+
+  async function aplicarUbicacion(lectura: LecturaUbicacion) {
+    setUbicacionUsuario(lectura);
+    setMarca({ longitud: lectura.longitud, latitud: lectura.latitud });
+    setErrores((actual) => {
+      const siguiente = { ...actual };
+      delete siguiente.latitud;
+      delete siguiente.longitud;
+      return siguiente;
+    });
+    try {
+      const respuesta = await api<{ provincia: { codigo: string; nombre: string } | null }>(
+        `/api/socios/provincia?latitud=${lectura.latitud}&longitud=${lectura.longitud}`,
+      );
+      if (respuesta.provincia) {
+        setProvincia(respuesta.provincia.nombre);
+        setCanton("");
+        setAvisoUbicacion(
+          `Ubicación aplicada en ${respuesta.provincia.nombre}. Elija el cantón: no hay geometría de cantones.`,
+        );
+        return;
+      }
+      setAvisoUbicacion("Ubicación aplicada. El punto no cae en una provincia del catálogo; elija la provincia.");
+    } catch {
+      setAvisoUbicacion("Ubicación aplicada. No se pudo reconocer la provincia; elíjala en la lista.");
+    }
+  }
+
+  async function usarMiUbicacion() {
+    if (!autorizado || buscandoUbicacion) {
+      return;
+    }
+    setBuscandoUbicacion(true);
+    setAvisoUbicacion("");
+    try {
+      const lectura = await leerUbicacionActual(navigator.geolocation, window.isSecureContext);
+      await aplicarUbicacion(lectura);
+    } catch (causa) {
+      setAvisoUbicacion(causa instanceof Error ? causa.message : "No se pudo obtener la ubicación. Puede marcar el punto en el mapa.");
+    } finally {
+      setBuscandoUbicacion(false);
+    }
   }
 
   async function guardar(evento: FormEvent) {
@@ -258,14 +305,28 @@ export function RegistroSocio() {
                 : []
             }
             mostrarAviso={false}
+            mostrarGeolocalizacion={autorizado}
+            ubicacionUsuario={ubicacionUsuario}
+            onUbicacion={(lectura) => setUbicacionUsuario(lectura)}
+            onErrorUbicacion={setAvisoUbicacion}
             onMarcar={
               autorizado ? (longitud, latitud) => setMarca({ longitud, latitud }) : undefined
             }
           />
+          <p className="nota-capa">El punto azul es su ubicación. El punto ámbar es la del socio.</p>
+          <button type="button" disabled={!autorizado || buscandoUbicacion} onClick={() => void usarMiUbicacion()}>
+            Usar mi ubicación
+          </button>
+          {avisoUbicacion ? (
+            <p className={avisoUbicacion.startsWith("Ubicación aplicada") ? "nota" : "error"} role="status">
+              {avisoUbicacion}
+            </p>
+          ) : null}
           <p className="nota-capa">
             {marca
-              ? `Punto marcado: ${marca.latitud.toFixed(5)}, ${marca.longitud.toFixed(5)}.`
-              : "Haga clic en el mapa para marcar la ubicación."}
+              ? `Punto del socio: ${marca.latitud.toFixed(5)}, ${marca.longitud.toFixed(5)}.`
+              : "Haga clic en el mapa para marcar la ubicación del socio."}
+            {ubicacionUsuario?.precision != null ? ` Precisión aproximada: ${Math.round(ubicacionUsuario.precision)} m.` : ""}
           </p>
           {mensaje("latitud") || mensaje("longitud") ? (
             <p className="error">{mensaje("latitud") || mensaje("longitud")}</p>

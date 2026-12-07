@@ -25,6 +25,27 @@ _LIMITE_BARRIO = 80
 _NOTA_TERRITORIO = "No hay geometría de cantón. El punto se valida contra el polígono de la provincia declarada."
 
 
+def provincia_en(db: Session, latitud: float, longitud: float) -> dict:
+    fila = db.execute(
+        text(
+            """
+            SELECT nombre_clave, nombre
+            FROM limites_provinciales
+            WHERE ST_Intersects(
+                geometria,
+                ST_SetSRID(ST_MakePoint(:lon, :lat), 4326)
+            )
+            ORDER BY ST_Area(geometria::geography) ASC
+            LIMIT 1
+            """
+        ),
+        {"lon": longitud, "lat": latitud},
+    ).first()
+    if fila is None:
+        return {"provincia": None}
+    return {"provincia": {"codigo": fila.nombre_clave, "nombre": fila.nombre}}
+
+
 def catalogo(db: Session) -> dict:
     return {
         "identificador": _nuevo_identificador(),

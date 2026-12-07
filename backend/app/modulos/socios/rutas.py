@@ -7,6 +7,7 @@ from pydantic import BaseModel, ConfigDict
 from sqlalchemy.orm import Session
 
 from app.dependencias import exige, obtener_db
+from app.errores import ErrorAplicacion
 from app.modelos import Usuario
 from app.modulos.socios import servicio
 
@@ -31,6 +32,18 @@ def catalogo(
     db: Session = Depends(obtener_db),
 ) -> dict:
     return servicio.catalogo(db)
+
+
+@router.get("/provincia")
+def provincia_en_punto(
+    latitud: float,
+    longitud: float,
+    _: Usuario = Depends(exige("sesion.cerrar")),
+    db: Session = Depends(obtener_db),
+) -> dict:
+    if not -90 <= latitud <= 90 or not -180 <= longitud <= 180:
+        raise ErrorAplicacion(422, "La coordenada está fuera de rango.", "coordenada_invalida")
+    return servicio.provincia_en(db, latitud, longitud)
 
 
 @router.get("/recientes")
