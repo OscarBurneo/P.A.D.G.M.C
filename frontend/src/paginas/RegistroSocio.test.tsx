@@ -119,7 +119,13 @@ describe("ficha de potencial socio", () => {
     await usuario.selectOptions(screen.getByRole("combobox", { name: "Actividad económica" }), "Agencia Centro");
     await usuario.type(screen.getByRole("textbox", { name: "Nombre" }), "Ana Pérez");
     await usuario.type(screen.getByRole("textbox", { name: "Barrio" }), "San Sebastián");
+    expect(screen.getByRole("textbox", { name: "Latitud" })).toHaveValue("");
+    expect(screen.getByRole("textbox", { name: "Longitud" })).toHaveValue("");
     await usuario.click(screen.getByRole("button", { name: "Marcar en el mapa" }));
+    expect(screen.getByRole("textbox", { name: "Latitud" })).toHaveValue("-3.99313");
+    expect(screen.getByRole("textbox", { name: "Longitud" })).toHaveValue("-79.20422");
+    expect(screen.getByRole("textbox", { name: "Latitud" })).toHaveAttribute("readonly");
+    expect(screen.getByRole("textbox", { name: "Longitud" })).toHaveAttribute("readonly");
     await usuario.click(screen.getByRole("button", { name: "Guardar registro" }));
     const envios = api.mock.calls.filter((llamada) => llamada[0] === "/api/socios" && llamada[1]?.method === "POST");
     expect(envios.length).toBeGreaterThan(0);
@@ -172,7 +178,9 @@ describe("ficha de potencial socio", () => {
     expect(await screen.findByText(/Ubicación aplicada en Loja/)).toBeInTheDocument();
     expect(screen.getByRole("combobox", { name: "Provincia" })).toHaveValue("Loja");
     expect(screen.getByRole("combobox", { name: "Cantón" })).toHaveValue("");
-    expect(screen.getByText(/Punto del socio: -3\.99313, -79\.20422/)).toBeInTheDocument();
+    expect(screen.getByRole("textbox", { name: "Latitud" })).toHaveValue("-3.99313");
+    expect(screen.getByRole("textbox", { name: "Longitud" })).toHaveValue("-79.20422");
+    expect(screen.getByRole("textbox", { name: "Latitud" })).toHaveAttribute("readonly");
     expect(screen.getByText(/25 m/)).toBeInTheDocument();
   });
 

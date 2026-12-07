@@ -279,6 +279,27 @@ export function RegistroSocio() {
             />
           </label>
           {mensaje("barrio") ? <p className="error">{mensaje("barrio")}</p> : null}
+          <label>
+            Latitud
+            <input value={marca ? marca.latitud.toFixed(5) : ""} readOnly aria-readonly="true" />
+          </label>
+          {mensaje("latitud") ? <p className="error">{mensaje("latitud")}</p> : null}
+          <label>
+            Longitud
+            <input value={marca ? marca.longitud.toFixed(5) : ""} readOnly aria-readonly="true" />
+          </label>
+          {mensaje("longitud") ? <p className="error">{mensaje("longitud")}</p> : null}
+          <button type="button" disabled={!autorizado || buscandoUbicacion} onClick={() => void usarMiUbicacion()}>
+            Usar mi ubicación
+          </button>
+          {avisoUbicacion ? (
+            <p className={avisoUbicacion.startsWith("Ubicación aplicada") ? "nota" : "error"} role="status">
+              {avisoUbicacion}
+            </p>
+          ) : null}
+          {ubicacionUsuario?.precision != null ? (
+            <p className="nota-capa">Precisión aproximada: {Math.round(ubicacionUsuario.precision)} m.</p>
+          ) : null}
           <button type="submit" disabled={!autorizado}>
             Guardar registro
           </button>
@@ -313,24 +334,9 @@ export function RegistroSocio() {
               autorizado ? (longitud, latitud) => setMarca({ longitud, latitud }) : undefined
             }
           />
-          <p className="nota-capa">El punto azul es su ubicación. El punto ámbar es la del socio.</p>
-          <button type="button" disabled={!autorizado || buscandoUbicacion} onClick={() => void usarMiUbicacion()}>
-            Usar mi ubicación
-          </button>
-          {avisoUbicacion ? (
-            <p className={avisoUbicacion.startsWith("Ubicación aplicada") ? "nota" : "error"} role="status">
-              {avisoUbicacion}
-            </p>
-          ) : null}
           <p className="nota-capa">
-            {marca
-              ? `Punto del socio: ${marca.latitud.toFixed(5)}, ${marca.longitud.toFixed(5)}.`
-              : "Haga clic en el mapa para marcar la ubicación del socio."}
-            {ubicacionUsuario?.precision != null ? ` Precisión aproximada: ${Math.round(ubicacionUsuario.precision)} m.` : ""}
+            Haga clic en el mapa para marcar la ubicación del socio. El punto azul es su ubicación y el ámbar es la del socio.
           </p>
-          {mensaje("latitud") || mensaje("longitud") ? (
-            <p className="error">{mensaje("latitud") || mensaje("longitud")}</p>
-          ) : null}
         </div>
       </div>
 
