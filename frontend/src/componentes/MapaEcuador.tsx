@@ -18,6 +18,7 @@ function estiloZoom(paradas: ReadonlyArray<readonly [number, number]>) {
 import { cargarTerritorio, type Caja, type Territorio } from "../cobertura";
 import { CANTONES_EJEMPLO } from "../datos/ejemplo";
 import { circuloPrecision, mensajeGeolocalizacion, type LecturaUbicacion } from "../geolocalizacion";
+import { ESTILO_MARCADOR_SOCIO } from "../marcador-socio";
 
 export type PuntoRegistro = {
   id?: string;
@@ -103,6 +104,7 @@ export function MapaEcuador({
   onMarcar,
   mostrarGeolocalizacion = false,
   ubicacionUsuario = null,
+  marcadorSocio = null,
   onUbicacion,
   onErrorUbicacion,
   mostrarAviso = true,
@@ -119,6 +121,7 @@ export function MapaEcuador({
   onMarcar?: (longitud: number, latitud: number) => void;
   mostrarGeolocalizacion?: boolean;
   ubicacionUsuario?: LecturaUbicacion | null;
+  marcadorSocio?: { longitud: number; latitud: number } | null;
   onUbicacion?: (lectura: LecturaUbicacion) => void;
   onErrorUbicacion?: (mensaje: string) => void;
   mostrarAviso?: boolean;
@@ -265,7 +268,7 @@ export function MapaEcuador({
         source: "usuario",
         filter: ["==", ["geometry-type"], "Point"],
         paint: {
-          "circle-radius": 8,
+          "circle-radius": 12,
           "circle-color": "#1D6FBF",
           "circle-stroke-width": 3,
           "circle-stroke-color": "#ffffff",
@@ -341,6 +344,13 @@ export function MapaEcuador({
           "circle-stroke-color": "#003B68",
           "circle-stroke-opacity": estiloZoom(PARADAS_OPACIDAD_PUNTO),
         },
+      });
+      mapa.addSource("marcador-socio", { type: "geojson", data: VACIO });
+      mapa.addLayer({
+        id: "marcador-socio",
+        type: "circle",
+        source: "marcador-socio",
+        paint: ESTILO_MARCADOR_SOCIO,
       });
       mapa.on("click", "puntos", (evento) => {
         const lineas = fichaPunto(evento.features?.[0]?.properties as Record<string, unknown> | undefined);
@@ -523,6 +533,19 @@ export function MapaEcuador({
         ],
       };
       (mapa.getSource("usuario") as maplibregl.GeoJSONSource | undefined)?.setData(usuario);
+      const socio: FeatureCollection = {
+        type: "FeatureCollection",
+        features: marcadorSocio
+          ? [
+              {
+                type: "Feature",
+                properties: {},
+                geometry: { type: "Point", coordinates: [marcadorSocio.longitud, marcadorSocio.latitud] },
+              },
+            ]
+          : [],
+      };
+      (mapa.getSource("marcador-socio") as maplibregl.GeoJSONSource | undefined)?.setData(socio);
       mapa.setLayoutProperty("calor", "visibility", densidad && (reales || ejemplo) ? "visible" : "none");
       mapa.setLayoutProperty("puntos", "visibility", registros && puntos.length > 0 ? "visible" : "none");
       mapa.setLayoutProperty("circulos", "visibility", !reales && ejemplo && registros ? "visible" : "none");
@@ -553,7 +576,7 @@ export function MapaEcuador({
     return () => {
       mapa.off("load", intentar);
     };
-  }, [territorio, ejemplo, celdas, puntos, provincia, densidad, registros, agencias, ubicacionUsuario]);
+  }, [territorio, ejemplo, celdas, puntos, provincia, densidad, registros, agencias, ubicacionUsuario, marcadorSocio]);
 
   useEffect(() => {
     if (!recuadro.current || !territorio?.recuadro_galapagos) {

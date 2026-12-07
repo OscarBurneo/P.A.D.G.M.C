@@ -28,7 +28,7 @@ type Registro = {
   latitud: number;
 };
 
-const CAPAS: CapasMapa = { densidad: false, registros: true, agencias: true };
+const CAPAS: CapasMapa = { densidad: false, registros: false, agencias: true };
 
 export function RegistroSocio() {
   const { cuenta } = useSesion();
@@ -311,20 +311,7 @@ export function RegistroSocio() {
             provincia={codigoProvincia}
             capas={CAPAS}
             celdas={[]}
-            puntos={
-              marca
-                ? [
-                    {
-                      longitud: marca.longitud,
-                      latitud: marca.latitud,
-                      provincia,
-                      canton,
-                      agencia: actividad,
-                      fecha: "",
-                    },
-                  ]
-                : []
-            }
+            marcadorSocio={marca}
             mostrarAviso={false}
             mostrarGeolocalizacion={autorizado}
             ubicacionUsuario={ubicacionUsuario}
