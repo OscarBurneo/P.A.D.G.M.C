@@ -115,3 +115,40 @@ def test_roles_protegidos_y_ajuste_por_cuenta(admin: TestClient) -> None:
     assert ajuste.json()["permisos"] == ["mapas.ver", "sesion.cerrar"]
     borrado = admin.post("/api/roles/analista-s4/eliminar", json={"contrasena": CONTRASENA})
     assert borrado.status_code == 204, borrado.text
+
+
+def test_el_ajuste_no_deja_al_administrador_sin_gobierno_y_null_restaura(admin: TestClient) -> None:
+    yo = admin.get("/api/auth/yo")
+    assert yo.status_code == 200, yo.text
+    admin_id = yo.json()["id"]
+    rechazo = admin.put(
+        f"/api/usuarios/{admin_id}/permisos",
+        json={"permisos": ["sesion.cerrar", "mapas.ver"]},
+    )
+    assert rechazo.status_code == 409, rechazo.text
+    assert rechazo.json()["codigo"] == "permisos_irrevocables"
+    assert admin.get("/api/auth/yo").json()["ajuste_permisos"] is None
+
+    creado = admin.post(
+        "/api/usuarios",
+        json={
+            "identificador": "ajuste-s4",
+            "correo": "ajuste-s4@example.com",
+            "nombre": "Ajuste S4",
+            "contrasena": CONTRASENA,
+            "rol_codigo": "usuario",
+        },
+    )
+    assert creado.status_code == 201, creado.text
+    cuenta_id = creado.json()["id"]
+    ajuste = admin.put(
+        f"/api/usuarios/{cuenta_id}/permisos",
+        json={"permisos": ["sesion.cerrar", "mapas.ver"]},
+    )
+    assert ajuste.status_code == 200, ajuste.text
+    assert ajuste.json()["ajuste_permisos"] == ["mapas.ver", "sesion.cerrar"]
+    restaurado = admin.put(f"/api/usuarios/{cuenta_id}/permisos", json={"permisos": None})
+    assert restaurado.status_code == 200, restaurado.text
+    assert restaurado.json()["ajuste_permisos"] is None
+    assert restaurado.json()["rol"]["codigo"] == "usuario"
+    assert "ubicaciones.consultar" in restaurado.json()["permisos"]

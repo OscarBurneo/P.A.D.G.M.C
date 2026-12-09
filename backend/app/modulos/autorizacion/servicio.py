@@ -238,6 +238,14 @@ def ajustar_permisos_cuenta(db: Session, actor: Usuario, cuenta_id: uuid.UUID, c
     if codigos is None:
         cuenta.permisos_ajuste = None
     else:
+        if cuenta.rol.codigo == "administrador":
+            pedidos = {codigo.strip() for codigo in codigos if codigo and codigo.strip()}
+            if not PERMISOS_IRREVOCABLES_ADMINISTRADOR.issubset(pedidos) or "permisos.editar" not in pedidos:
+                raise ErrorAplicacion(
+                    409,
+                    "No se puede dejar al administrador sin los permisos que protegen la administración.",
+                    "permisos_irrevocables",
+                )
         permisos = _permisos_validos(db, codigos)
         cuenta.permisos_ajuste = sorted(item.codigo for item in permisos)
     cuenta.actualizado_en = ahora_utc()

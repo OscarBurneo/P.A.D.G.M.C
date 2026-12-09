@@ -166,6 +166,25 @@ export function Usuarios() {
     }
   }
 
+  async function ajustarPermisos(id: string, nombre: string) {
+    const seguir = window.confirm(
+      `¿Ajustar los permisos de ${nombre} sin cambiar su rol? Los permisos efectivos quedarán solo en cerrar la sesión y ver el mapa agregado (sesion.cerrar y mapas.ver).`,
+    );
+    if (!seguir) {
+      return;
+    }
+    setError("");
+    try {
+      await api(`/api/usuarios/${id}/permisos`, {
+        method: "PUT",
+        body: JSON.stringify({ permisos: ["sesion.cerrar", "mapas.ver"] }),
+      });
+      await cargar();
+    } catch (causa) {
+      setError(causa instanceof Error ? causa.message : "No se pudieron ajustar los permisos.");
+    }
+  }
+
   async function desactivar(id: string, nombre: string) {
     if (!window.confirm(`¿Desactivar la cuenta de ${nombre}? Se cerrarán todas sus sesiones.`)) {
       return;
@@ -281,15 +300,8 @@ export function Usuarios() {
                   )}
                 </span>
                 <span className="area">{item.identificador}</span>
-                {cuenta?.rol.codigo === "administrador" ? (
-                  <button
-                    type="button"
-                    className="secundario"
-                    onClick={() => void api(`/api/usuarios/${item.id}/permisos`, {
-                      method: "PUT",
-                      body: JSON.stringify({ permisos: ["sesion.cerrar", "mapas.ver"] }),
-                    }).then(() => cargar())}
-                  >
+                {cuenta?.rol.codigo === "administrador" && item.rol.codigo !== "administrador" ? (
+                  <button type="button" className="secundario" onClick={() => void ajustarPermisos(item.id, item.nombre)}>
                     Ajustar permisos sin cambiar el rol
                   </button>
                 ) : null}

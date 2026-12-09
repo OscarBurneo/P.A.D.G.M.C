@@ -79,6 +79,9 @@ function responder(ruta: string, init?: RequestInit) {
   if (ruta === "/api/usuarios") {
     return { cuentas };
   }
+  if (ruta.endsWith("/permisos") && init?.method === "PUT") {
+    return {};
+  }
   throw new Error(`Ruta no simulada: ${ruta}`);
 }
 
@@ -223,5 +226,39 @@ describe("alta de cuentas", () => {
     liberar({ id: "3" });
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
     expect(screen.getByRole("status")).toHaveTextContent("Usuario creado:");
+  });
+
+  it("no ajusta permisos del administrador y pide confirmación en otra cuenta", async () => {
+    const user = userEvent.setup();
+    const confirmar = vi.spyOn(window, "confirm").mockReturnValue(false);
+    cuentas = [
+      admin,
+      {
+        id: "2",
+        identificador: "visor",
+        nombre: "Visor",
+        correo: "visor@example.com",
+        activo: true,
+        rol: ROLES[1],
+      },
+    ];
+    pintar();
+    try {
+      await screen.findByText("visor@example.com");
+      const botones = screen.getAllByRole("button", { name: "Ajustar permisos sin cambiar el rol" });
+      expect(botones).toHaveLength(1);
+      await user.click(botones[0]);
+      expect(confirmar).toHaveBeenCalledTimes(1);
+      expect(String(confirmar.mock.calls[0][0])).toMatch(/sesion\.cerrar y mapas\.ver/);
+      expect(api.mock.calls.some((llamada) => String(llamada[0]).endsWith("/permisos"))).toBe(false);
+
+      confirmar.mockReturnValue(true);
+      await user.click(screen.getByRole("button", { name: "Ajustar permisos sin cambiar el rol" }));
+      const envio = api.mock.calls.find((llamada) => String(llamada[0]).endsWith("/permisos"));
+      expect(envio?.[1]).toMatchObject({ method: "PUT" });
+      expect(JSON.parse(String(envio?.[1].body)).permisos).toEqual(["sesion.cerrar", "mapas.ver"]);
+    } finally {
+      confirmar.mockRestore();
+    }
   });
 });
