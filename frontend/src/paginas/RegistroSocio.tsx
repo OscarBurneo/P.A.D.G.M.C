@@ -1,5 +1,6 @@
-import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { Fragment, useEffect, useMemo, useState, type FormEvent } from "react";
 import { ErrorApi, api } from "../api";
+import { MENSAJE_CEDULA, MENSAJE_CORREO, cedulaValida, correoValido } from "../cedula";
 import { MapaEcuador, type CapasMapa } from "../componentes/MapaEcuador";
 import { leerUbicacionActual, type LecturaUbicacion } from "../geolocalizacion";
 import { puede, useSesion } from "../sesion";
@@ -23,6 +24,8 @@ type Registro = {
   provincia: string;
   canton: string;
   barrio: string;
+  cedula?: string;
+  correo?: string;
   fecha: string;
   longitud: number;
   latitud: number;
@@ -36,6 +39,8 @@ export function RegistroSocio() {
   const [catalogo, setCatalogo] = useState<Catalogo | null>(null);
   const [identificador, setIdentificador] = useState("");
   const [nombre, setNombre] = useState("");
+  const [cedula, setCedula] = useState("");
+  const [correo, setCorreo] = useState("");
   const [actividad, setActividad] = useState("");
   const [provincia, setProvincia] = useState("");
   const [canton, setCanton] = useState("");
@@ -131,6 +136,18 @@ export function RegistroSocio() {
       return;
     }
     setAviso("");
+    const locales: Record<string, string> = {};
+    if (!cedulaValida(cedula)) {
+      locales.cedula = MENSAJE_CEDULA;
+    }
+    if (!correoValido(correo)) {
+      locales.correo = MENSAJE_CORREO;
+    }
+    if (Object.keys(locales).length > 0) {
+      setErrores(locales);
+      setAviso("La ficha no se guardó. Corrija los campos indicados.");
+      return;
+    }
     setErrores({});
     try {
       await api("/api/socios", {
@@ -138,6 +155,8 @@ export function RegistroSocio() {
         body: JSON.stringify({
           identificador,
           nombre,
+          cedula,
+          correo,
           actividad_economica: actividad,
           provincia,
           canton,
@@ -147,6 +166,8 @@ export function RegistroSocio() {
         }),
       });
       setNombre("");
+      setCedula("");
+      setCorreo("");
       setBarrio("");
       setMarca(null);
       setDetalle(null);
@@ -196,6 +217,7 @@ export function RegistroSocio() {
           <label>
             Identificador
             <input value={identificador} readOnly aria-readonly="true" />
+            <small>Identificador provisional</small>
           </label>
           <label>
             Nombre
@@ -209,6 +231,31 @@ export function RegistroSocio() {
             />
           </label>
           {mensaje("nombre") ? <p className="error">{mensaje("nombre")}</p> : null}
+          <label>
+            Cédula
+            <input
+              value={cedula}
+              inputMode="numeric"
+              maxLength={10}
+              required
+              disabled={!autorizado}
+              aria-invalid={Boolean(mensaje("cedula"))}
+              onChange={(evento) => setCedula(evento.target.value)}
+            />
+          </label>
+          {mensaje("cedula") ? <p className="error">{mensaje("cedula")}</p> : null}
+          <label>
+            Correo
+            <input
+              type="email"
+              value={correo}
+              required
+              disabled={!autorizado}
+              aria-invalid={Boolean(mensaje("correo"))}
+              onChange={(evento) => setCorreo(evento.target.value)}
+            />
+          </label>
+          {mensaje("correo") ? <p className="error">{mensaje("correo")}</p> : null}
           <label>
             Actividad económica
             <select
@@ -329,7 +376,7 @@ export function RegistroSocio() {
 
       <h2>Registros recientes</h2>
       <form
-        className="atlas-search"
+        className="busqueda-registros"
         onSubmit={(evento) => {
           evento.preventDefault();
           setConsulta(texto.trim());
@@ -358,45 +405,54 @@ export function RegistroSocio() {
           </thead>
           <tbody>
             {registros.map((fila) => (
-              <tr key={fila.id}>
-                <td>{fila.identificador}</td>
-                <td>{fila.nombre}</td>
-                <td>{fila.actividad_economica}</td>
-                <td>{fila.provincia}</td>
-                <td>{fila.canton}</td>
-                <td>{fila.barrio}</td>
-                <td>
-                  <button type="button" onClick={() => setDetalle(fila)}>
-                    Ver detalle
-                  </button>
-                  {fila.manual ? (
-                    <button type="button" onClick={() => setPendiente(fila)}>
-                      Eliminar
+              <Fragment key={fila.id}>
+                <tr>
+                  <td>{fila.identificador}</td>
+                  <td>{fila.nombre}</td>
+                  <td>{fila.actividad_economica}</td>
+                  <td>{fila.provincia}</td>
+                  <td>{fila.canton}</td>
+                  <td>{fila.barrio}</td>
+                  <td>
+                    <button type="button" aria-expanded={detalle?.id === fila.id} onClick={() => setDetalle(detalle?.id === fila.id ? null : fila)}>
+                      Ver detalle
                     </button>
-                  ) : null}
-                </td>
-              </tr>
+                    {fila.manual ? (
+                      <button type="button" onClick={() => setPendiente(fila)}>
+                        Eliminar
+                      </button>
+                    ) : null}
+                  </td>
+                </tr>
+                {detalle?.id === fila.id ? (
+                  <tr>
+                    <td colSpan={7}>
+                      <section className="detalle-registro" aria-label="Detalle del registro">
+                        <h2>Detalle del registro</h2>
+                        <p>
+                          {detalle.identificador} · {detalle.nombre}
+                        </p>
+                        <p>
+                          {detalle.cedula || "Sin cédula"} · {detalle.correo || "Sin correo"}
+                        </p>
+                        <p>
+                          {detalle.actividad_economica} · {detalle.provincia}, {detalle.canton}, {detalle.barrio || "sin barrio"}
+                        </p>
+                        <p>
+                          {detalle.latitud.toFixed(5)}, {detalle.longitud.toFixed(5)} · {detalle.fecha}
+                        </p>
+                        <button type="button" onClick={() => setDetalle(null)}>
+                          Cerrar detalle
+                        </button>
+                      </section>
+                    </td>
+                  </tr>
+                ) : null}
+              </Fragment>
             ))}
           </tbody>
         </table>
       </div>
-      {detalle ? (
-        <section className="panel" aria-label="Detalle del registro">
-          <h2>Detalle del registro</h2>
-          <p>
-            {detalle.identificador} · {detalle.nombre}
-          </p>
-          <p>
-            {detalle.actividad_economica} · {detalle.provincia}, {detalle.canton}, {detalle.barrio || "sin barrio"}
-          </p>
-          <p>
-            {detalle.latitud.toFixed(5)}, {detalle.longitud.toFixed(5)} · {detalle.fecha}
-          </p>
-          <button type="button" onClick={() => setDetalle(null)}>
-            Cerrar detalle
-          </button>
-        </section>
-      ) : null}
       {pendiente ? (
         <div className="modal-fondo">
           <div className="panel modal-dialogo" role="dialog" aria-modal="true" aria-label="Confirmar eliminación">

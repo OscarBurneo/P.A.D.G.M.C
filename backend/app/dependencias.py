@@ -29,6 +29,23 @@ def usuario_actual(request: Request, db: Session = Depends(obtener_db)) -> Usuar
     return usuario
 
 
+def exige_administrador(*codigos: str):
+    """Usuarios, roles y permisos solo los atiende el rol administrador, aunque el permiso venga por override."""
+
+    base = exige(*codigos)
+
+    def dependencia(usuario: Usuario = Depends(base)) -> Usuario:
+        if usuario.rol.codigo != "administrador":
+            raise ErrorAplicacion(
+                403,
+                "Solo el rol administrador puede consultar o modificar usuarios, roles y permisos.",
+                "rol_no_administrador",
+            )
+        return usuario
+
+    return dependencia
+
+
 def exige(*codigos: str):
     """Comprueba permisos en el servidor en cada solicitud."""
 

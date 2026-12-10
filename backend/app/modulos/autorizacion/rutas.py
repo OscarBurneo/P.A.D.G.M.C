@@ -6,7 +6,7 @@ from fastapi import APIRouter, Depends
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy.orm import Session
 
-from app.dependencias import exige, obtener_db
+from app.dependencias import exige_administrador, obtener_db
 from app.modelos import Usuario
 from app.modulos.autorizacion import servicio
 
@@ -43,7 +43,7 @@ class AjusteCuenta(BaseModel):
 
 @router.get("/api/roles")
 def roles(
-    _: Usuario = Depends(exige("roles.leer")),
+    _: Usuario = Depends(exige_administrador("roles.leer")),
     db: Session = Depends(obtener_db),
 ) -> dict:
     return servicio.listar_roles(db)
@@ -51,7 +51,7 @@ def roles(
 
 @router.get("/api/permisos")
 def permisos(
-    _: Usuario = Depends(exige("permisos.leer")),
+    _: Usuario = Depends(exige_administrador("permisos.leer")),
     db: Session = Depends(obtener_db),
 ) -> dict:
     return servicio.listar_permisos(db)
@@ -61,7 +61,7 @@ def permisos(
 def asignar_rol(
     cuenta_id: uuid.UUID,
     datos: CambioRol,
-    actor: Usuario = Depends(exige("roles.asignar")),
+    actor: Usuario = Depends(exige_administrador("roles.asignar")),
     db: Session = Depends(obtener_db),
 ) -> dict:
     return servicio.cambiar_rol(db, actor, cuenta_id, datos.rol_codigo)
@@ -71,7 +71,7 @@ def asignar_rol(
 def editar_permisos(
     rol_codigo: str,
     datos: CambioPermisos,
-    actor: Usuario = Depends(exige("permisos.editar")),
+    actor: Usuario = Depends(exige_administrador("permisos.editar")),
     db: Session = Depends(obtener_db),
 ) -> dict:
     return servicio.reemplazar_permisos(db, actor, rol_codigo, datos.permisos)
@@ -80,7 +80,7 @@ def editar_permisos(
 @router.post("/api/roles", status_code=201)
 def crear_rol(
     datos: AltaRol,
-    actor: Usuario = Depends(exige("permisos.editar")),
+    actor: Usuario = Depends(exige_administrador("permisos.editar")),
     db: Session = Depends(obtener_db),
 ) -> dict:
     return servicio.crear_rol(db, actor, datos.codigo, datos.nombre, datos.descripcion, datos.permisos)
@@ -90,7 +90,7 @@ def crear_rol(
 def eliminar_rol(
     rol_codigo: str,
     datos: BajaRol,
-    actor: Usuario = Depends(exige("permisos.editar")),
+    actor: Usuario = Depends(exige_administrador("permisos.editar")),
     db: Session = Depends(obtener_db),
 ) -> None:
     servicio.eliminar_rol(db, actor, rol_codigo, datos.contrasena)
@@ -100,7 +100,7 @@ def eliminar_rol(
 def ajustar_cuenta(
     cuenta_id: uuid.UUID,
     datos: AjusteCuenta,
-    actor: Usuario = Depends(exige("permisos.editar")),
+    actor: Usuario = Depends(exige_administrador("permisos.editar")),
     db: Session = Depends(obtener_db),
 ) -> dict:
     return servicio.ajustar_permisos_cuenta(db, actor, cuenta_id, datos.permisos)

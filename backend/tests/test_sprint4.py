@@ -66,7 +66,12 @@ def test_avisos_y_mapa_sintetico(admin: TestClient) -> None:
     _publicar(admin)
     avisos = admin.get("/api/avisos")
     assert avisos.status_code == 200, avisos.text
-    assert any("terminó correctamente" in aviso["texto"] for aviso in avisos.json()["avisos"])
+    tarjeta = next(aviso for aviso in avisos.json()["avisos"] if "terminó correctamente" in aviso["texto"])
+    assert tarjeta["titulo"] == "Importación terminada"
+    assert tarjeta["mensaje"] == tarjeta["texto"]
+    assert tarjeta["tipo"] == "exito"
+    assert tarjeta["leida"] is False
+    assert tarjeta["fecha"]
     mapa = admin.get("/api/dashboard/mapa", params={"indicador": "mora"})
     assert mapa.status_code == 200, mapa.text
     assert mapa.json()["regla"] == "no configurado"

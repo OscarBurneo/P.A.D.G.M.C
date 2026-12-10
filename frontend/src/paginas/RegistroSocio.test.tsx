@@ -118,7 +118,10 @@ describe("ficha de potencial socio", () => {
     await usuario.selectOptions(screen.getByRole("combobox", { name: "Cantón" }), "Loja");
     await usuario.selectOptions(screen.getByRole("combobox", { name: "Actividad económica" }), "Agencia Centro");
     await usuario.type(screen.getByRole("textbox", { name: "Nombre" }), "Ana Pérez");
+    await usuario.type(screen.getByRole("textbox", { name: "Cédula" }), "1712345675");
+    await usuario.type(screen.getByRole("textbox", { name: "Correo" }), "ana@example.com");
     await usuario.type(screen.getByRole("textbox", { name: "Barrio" }), "San Sebastián");
+    expect(screen.getByText("Identificador provisional")).toBeInTheDocument();
     expect(screen.getByRole("textbox", { name: "Latitud" })).toHaveValue("");
     expect(screen.getByRole("textbox", { name: "Longitud" })).toHaveValue("");
     await usuario.click(screen.getByRole("button", { name: "Marcar en el mapa" }));
@@ -131,9 +134,13 @@ describe("ficha de potencial socio", () => {
     expect(envios.length).toBeGreaterThan(0);
     const cuerpo = JSON.parse(String(envios[0][1].body));
     expect(cuerpo.barrio).toBe("San Sebastián");
+    expect(cuerpo.cedula).toBe("1712345675");
+    expect(cuerpo.correo).toBe("ana@example.com");
     expect(cuerpo.latitud).toBeCloseTo(-3.99313);
 
     await usuario.type(screen.getByRole("textbox", { name: "Nombre" }), "Ana Pérez");
+    await usuario.type(screen.getByRole("textbox", { name: "Cédula" }), "1712345675");
+    await usuario.type(screen.getByRole("textbox", { name: "Correo" }), "ana@example.com");
     await usuario.type(screen.getByRole("textbox", { name: "Barrio" }), "San Sebastián");
     await usuario.click(screen.getByRole("button", { name: "Guardar registro" }));
     expect(await screen.findByText(/máximo 60 caracteres/)).toBeInTheDocument();
@@ -147,6 +154,22 @@ describe("ficha de potencial socio", () => {
     await usuario.type(screen.getByRole("textbox", { name: "Buscar" }), "nada");
     await usuario.click(screen.getByRole("button", { name: "Buscar" }));
     expect(api.mock.calls.some((llamada) => String(llamada[0]).includes("texto=nada"))).toBe(true);
+  });
+
+  it("rechaza una cédula con dígito verificador incorrecto antes de enviarla", async () => {
+    const usuario = userEvent.setup();
+    render(<RegistroSocio />);
+    await screen.findByDisplayValue("PS-TEST01");
+    await usuario.type(screen.getByRole("textbox", { name: "Cédula" }), "1712345676");
+    await usuario.type(screen.getByRole("textbox", { name: "Correo" }), "ana@example.com");
+    await usuario.type(screen.getByRole("textbox", { name: "Nombre" }), "Ana Pérez");
+    await usuario.type(screen.getByRole("textbox", { name: "Barrio" }), "San Sebastián");
+    await usuario.selectOptions(screen.getByRole("combobox", { name: "Actividad económica" }), "Agencia Centro");
+    await usuario.selectOptions(screen.getByRole("combobox", { name: "Provincia" }), "Loja");
+    await usuario.selectOptions(screen.getByRole("combobox", { name: "Cantón" }), "Loja");
+    await usuario.click(screen.getByRole("button", { name: "Guardar registro" }));
+    expect(await screen.findByText(/dígito verificador/)).toBeInTheDocument();
+    expect(api.mock.calls.some((llamada) => llamada[0] === "/api/socios" && llamada[1]?.method === "POST")).toBe(false);
   });
 
   it("copia la ubicación del navegador al socio y preselecciona la provincia", async () => {

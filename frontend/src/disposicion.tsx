@@ -8,6 +8,7 @@ import { formatoCoordenadas, iniciales } from "./formato";
 import { useMarca } from "./marca";
 import { CAPITULOS, EXTRAS, NOTAS_BITACORA, type Capitulo, type PaginaExtra } from "./navegacion";
 import { api } from "./api";
+import { TarjetaAviso, aplicarLeidas, guardarLeido, type Aviso } from "./avisos";
 import { permiteAlguno, puede, useSesion } from "./sesion";
 
 export function Disposicion({ children }: { children: ReactNode }) {
@@ -31,9 +32,11 @@ export function Disposicion({ children }: { children: ReactNode }) {
   const [masAbierto, setMasAbierto] = useState(false);
   const [menu, setMenu] = useState(false);
   const [avisos, setAvisos] = useState(false);
-  const [listaAvisos, setListaAvisos] = useState<{ id: string; texto: string; nivel: string }[]>([]);
+  const [listaAvisos, setListaAvisos] = useState<Aviso[]>([]);
 
-  const capitulos = CAPITULOS.filter((enlace) => permiteAlguno(cuenta, enlace.permiso));
+  const capitulos = CAPITULOS.filter((enlace) =>
+    enlace.a === "/usuarios" ? cuenta?.rol.codigo === "administrador" : permiteAlguno(cuenta, enlace.permiso),
+  );
   const extras = EXTRAS.filter((enlace) => permiteAlguno(cuenta, enlace.permiso));
   const capitulo = CAPITULOS.find((enlace) => coincideRuta(ubicacion.pathname, enlace.a, enlace.fin));
   const extra = EXTRAS.find((enlace) => coincideRuta(ubicacion.pathname, enlace.a));
@@ -146,23 +149,28 @@ export function Disposicion({ children }: { children: ReactNode }) {
                 setAvisos((valor) => !valor);
                 setMenu(false);
                 setMasAbierto(false);
-                void api<{ avisos: { id: string; texto: string; nivel: string }[] }>("/api/avisos")
-                  .then((respuesta) => setListaAvisos(respuesta.avisos ?? []))
+                void api<{ avisos: Aviso[] }>("/api/avisos")
+                  .then((respuesta) => setListaAvisos(aplicarLeidas(respuesta.avisos ?? [])))
                   .catch(() => setListaAvisos([]));
               }}
             >
               <Icono nombre="campana" />
             </button>
             {avisos ? (
-              <div className="popover" role="status">
+              <div className="popover avisos" role="status">
                 {listaAvisos.length === 0 ? (
                   <p>No hay avisos de importación.</p>
                 ) : (
-                  <ul>
-                    {listaAvisos.map((aviso) => (
-                      <li key={aviso.id}>{aviso.texto}</li>
-                    ))}
-                  </ul>
+                  listaAvisos.map((aviso) => (
+                    <TarjetaAviso
+                      key={aviso.id}
+                      aviso={aviso}
+                      onLeida={(id, leida) => {
+                        guardarLeido(id, leida);
+                        setListaAvisos((actual) => actual.map((item) => (item.id === id ? { ...item, leida } : item)));
+                      }}
+                    />
+                  ))
                 )}
               </div>
             ) : null}

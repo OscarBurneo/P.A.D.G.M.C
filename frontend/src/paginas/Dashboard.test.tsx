@@ -94,5 +94,10 @@ describe("dashboard de inicio", () => {
     expect(await screen.findByRole("button", { name: "Quitar" })).toBeInTheDocument();
     const rutas = api.mock.calls.map((llamada) => String(llamada[0]));
     expect(rutas.some((ruta) => ruta.includes("provincia=Loja"))).toBe(true);
+    await usuario.click(screen.getByRole("button", { name: "Hoy" }));
+    const conPeriodo = api.mock.calls.map((llamada) => String(llamada[0]));
+    expect(conPeriodo.some((ruta) => ruta.includes("fecha_desde=") && ruta.includes("fecha_hasta="))).toBe(true);
+    expect(screen.getByRole("button", { name: "Último mes" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Último año" })).toBeInTheDocument();
   });
 });

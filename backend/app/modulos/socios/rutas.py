@@ -22,6 +22,8 @@ class FichaEntrada(BaseModel):
     provincia: str | None = None
     canton: str | None = None
     barrio: str | None = None
+    cedula: str | None = None
+    correo: str | None = None
     latitud: float | None = None
     longitud: float | None = None
 

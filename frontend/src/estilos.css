@@ -162,6 +162,60 @@ select:focus-visible {
 .chapter-nav a.active::after { transform: scaleX(1); }
 
 .mast-tools { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.busqueda-registros {
+  display: flex;
+  align-items: end;
+  gap: 8px;
+  width: 100%;
+  margin: 8px 0 12px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+}
+.busqueda-registros label { flex: 1 1 auto; display: grid; gap: 6px; }
+.busqueda-registros input {
+  width: 100%;
+  height: auto;
+  padding: 0.62rem 0.7rem;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: white;
+  color: var(--ink);
+  font: inherit;
+}
+.busqueda-registros button { height: auto; padding: 0.62rem 0.9rem; }
+.detalle-registro {
+  margin: 8px 0;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #fff;
+}
+.detalle-registro h2 { margin: 0 0 6px; font-size: 1rem; }
+.periodos-rapidos { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 12px; }
+.periodos-rapidos button[aria-pressed="true"] { background: #003b68; color: white; }
+.lista-permisos { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.lista-permisos label { display: flex; gap: 8px; align-items: baseline; }
+.lista-permisos small { color: #5d7386; }
+.check-linea { display: flex; gap: 8px; align-items: center; }
+.popover.avisos { width: min(380px, 86vw); display: grid; gap: 8px; }
+.tarjeta-aviso {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 10px;
+  width: 100%;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: white;
+  color: #14324a;
+  text-align: left;
+  font: inherit;
+}
+.tarjeta-aviso span { display: grid; gap: 2px; }
+.tarjeta-aviso small { color: #5d7386; }
+.tarjeta-aviso.leida { opacity: 0.7; }
 .atlas-search {
   width: 220px;
   height: 38px;
@@ -1215,7 +1269,7 @@ a.ranking-fila:hover { border-color: var(--blue-medium); }
 .user-list { display: grid; gap: 8px; }
 .user-list article {
   display: grid;
-  grid-template-columns: 44px minmax(160px, 1.3fr) minmax(110px, auto) minmax(80px, 1fr) 48px;
+  grid-template-columns: 44px minmax(140px, 1.4fr) minmax(120px, auto) minmax(70px, 0.8fr) auto 48px;
   gap: 14px;
   align-items: center;
   padding: 12px;
@@ -1487,7 +1541,7 @@ caption { text-align: left; font-weight: 800; color: var(--navy); padding: 0.4re
   .dossier { position: static; }
   .flow { grid-template-columns: 1fr 1fr; }
   .flow div:nth-child(2)::after { display: none; }
-  .user-list article { grid-template-columns: 44px minmax(0, 1fr) auto; }
+  .user-list article { grid-template-columns: 44px minmax(0, 1fr) auto auto; }
   .area { display: none; }
   .ingreso { grid-template-columns: 1fr; }
   .parametros li { display: grid; }

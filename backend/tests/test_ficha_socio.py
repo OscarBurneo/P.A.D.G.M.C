@@ -20,6 +20,8 @@ def _cuerpo(identificador: str, **cambios) -> dict:
         "provincia": "Loja",
         "canton": "Loja",
         "barrio": "San Sebastián",
+        "cedula": "1712345675",
+        "correo": "ana.perez@example.com",
         **_PUNTO_LOJA,
     }
     base.update(cambios)
@@ -44,6 +46,8 @@ def test_guarda_y_aparece_en_calor_e_indicadores(admin: TestClient, db: Session)
     assert alta.status_code == 201, alta.text
     guardado = alta.json()
     assert guardado["ubicacion"]["barrio"] == "San Sebastián"
+    assert guardado["ubicacion"]["cedula"] == "1712345675"
+    assert guardado["ubicacion"]["correo"] == "ana.perez@example.com"
     assert guardado["ubicacion"]["actividad_economica"] == "Agencia Centro"
     assert guardado["ubicacion"]["agencia"] == "Agencia Centro"
 

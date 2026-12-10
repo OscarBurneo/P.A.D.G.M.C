@@ -14,6 +14,7 @@ import {
   type FiltroActivo,
 } from "../filtros";
 import { formatoEntero, formatoNumero } from "../formato";
+import { PERIODOS, rangoPeriodo } from "../periodos";
 
 type PuntoTendencia = {
   periodo: string;
@@ -117,6 +118,22 @@ export function Dashboard() {
   return (
     <div className="dashboard">
       {error ? <p className="error">{error}</p> : null}
+      <div className="periodos-rapidos" role="group" aria-label="Periodos rápidos">
+        {PERIODOS.map((periodo) => {
+          const rango = rangoPeriodo(periodo.codigo);
+          const activo = filtros.fechaDesde === rango.desde && filtros.fechaHasta === rango.hasta;
+          return (
+            <button
+              key={periodo.codigo}
+              type="button"
+              aria-pressed={activo}
+              onClick={() => aplicar({ fechaDesde: rango.desde, fechaHasta: rango.hasta })}
+            >
+              {periodo.etiqueta}
+            </button>
+          );
+        })}
+      </div>
       <section className="barra-filtros" aria-label="Filtros del dashboard">
         <DesplegableFiltro
           etiqueta="Provincia"

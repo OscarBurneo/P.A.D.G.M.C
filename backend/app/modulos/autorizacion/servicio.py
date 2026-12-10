@@ -64,6 +64,18 @@ def cambiar_rol(db: Session, actor: Usuario, cuenta_id: uuid.UUID, rol_codigo: s
         )
     if cuenta.rol_id == rol.id:
         return a_publico(cuenta, incluir_permisos=False)
+    if cuenta.rol.codigo == "administrador" and rol.codigo != "administrador":
+        _fallo(
+            db,
+            actor_id,
+            actor_etiqueta,
+            str(cuenta.id),
+            "rol_administrador_inmutable",
+            "Un usuario con rol administrador no puede cambiar de rol.",
+            antes={"rol": cuenta.rol.codigo},
+            despues={"rol": cuenta.rol.codigo},
+            estado=409,
+        )
     if proteccion_activa(db) and es_ultimo_administrador_activo(db, cuenta) and rol.codigo != "administrador":
         _fallo(
             db,
@@ -239,13 +251,11 @@ def ajustar_permisos_cuenta(db: Session, actor: Usuario, cuenta_id: uuid.UUID, c
         cuenta.permisos_ajuste = None
     else:
         if cuenta.rol.codigo == "administrador":
-            pedidos = {codigo.strip() for codigo in codigos if codigo and codigo.strip()}
-            if not PERMISOS_IRREVOCABLES_ADMINISTRADOR.issubset(pedidos) or "permisos.editar" not in pedidos:
-                raise ErrorAplicacion(
-                    409,
-                    "No se puede dejar al administrador sin los permisos que protegen la administración.",
-                    "permisos_irrevocables",
-                )
+            raise ErrorAplicacion(
+                409,
+                "Una cuenta administradora no admite un ajuste de permisos. Conserva los de su rol.",
+                "permisos_irrevocables",
+            )
         permisos = _permisos_validos(db, codigos)
         cuenta.permisos_ajuste = sorted(item.codigo for item in permisos)
     cuenta.actualizado_en = ahora_utc()

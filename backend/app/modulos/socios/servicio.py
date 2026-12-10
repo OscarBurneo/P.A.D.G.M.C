@@ -7,12 +7,14 @@ sale de los valores de la columna `agencia`, que es la lista de negocio que
 el contrato ya maneja.
 """
 
+import re
 import uuid
 from datetime import date
 
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
+from app.cedula import MENSAJE_CEDULA, cedula_valida
 from app.errores import ErrorAplicacion
 from app.modelos import Usuario
 from app.modulos.auditoria.servicio import registrar as auditar
@@ -22,6 +24,8 @@ from app.modulos.ubicaciones.servicio import registrar as registrar_ubicacion
 
 _LIMITE_NOMBRE = 60
 _LIMITE_BARRIO = 80
+_CORREO = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+MENSAJE_CORREO = "El correo no tiene un formato válido."
 _NOTA_TERRITORIO = "No hay geometría de cantón. El punto se valida contra el polígono de la provincia declarada."
 
 
@@ -68,6 +72,8 @@ def recientes(db: Session, texto: str = "") -> dict:
             "("
             "u.atributos_socio->>'nombre' ILIKE :texto OR "
             "u.atributos_socio->>'identificador_socio' ILIKE :texto OR "
+            "coalesce(u.cedula, '') ILIKE :texto OR "
+            "coalesce(u.correo, '') ILIKE :texto OR "
             "u.atributos_socio->>'barrio' ILIKE :texto OR "
             "u.atributos_socio->>'canton' ILIKE :texto OR "
             "u.atributos_socio->>'provincia' ILIKE :texto OR "
@@ -93,6 +99,8 @@ def recientes(db: Session, texto: str = "") -> dict:
                 btrim(coalesce(u.atributos_socio->>'provincia', '')) AS provincia,
                 btrim(coalesce(u.atributos_socio->>'canton', '')) AS canton,
                 btrim(coalesce(u.atributos_socio->>'barrio', '')) AS barrio,
+                btrim(coalesce(u.cedula, '')) AS cedula,
+                btrim(coalesce(u.correo, '')) AS correo,
                 btrim(coalesce(u.atributos_socio->>'fecha', '')) AS fecha,
                 ST_X(u.geom) AS longitud,
                 ST_Y(u.geom) AS latitud
@@ -116,6 +124,8 @@ def recientes(db: Session, texto: str = "") -> dict:
                 "provincia": fila.provincia,
                 "canton": fila.canton,
                 "barrio": fila.barrio,
+                "cedula": fila.cedula,
+                "correo": fila.correo,
                 "fecha": fila.fecha,
                 "longitud": float(fila.longitud),
                 "latitud": float(fila.latitud),
@@ -133,7 +143,9 @@ def guardar(db: Session, actor: Usuario, datos: dict) -> dict:
     identificador = str(datos.get("identificador") or "").strip() or _nuevo_identificador()
     actividad = str(datos.get("actividad_economica") or "").strip()
     barrio = " ".join(str(datos.get("barrio") or "").split())
-    return registrar_ubicacion(
+    cedula = str(datos.get("cedula") or "").strip()
+    correo = str(datos.get("correo") or "").strip().casefold()
+    resultado = registrar_ubicacion(
         db,
         actor,
         {
@@ -146,8 +158,24 @@ def guardar(db: Session, actor: Usuario, datos: dict) -> dict:
             "agencia": actividad,
             "fecha": date.today().isoformat(),
         },
-        extras={"barrio": barrio, "actividad_economica": actividad},
+        extras={"barrio": barrio, "actividad_economica": actividad, "cedula": cedula, "correo": correo},
     )
+    db.execute(
+        text(
+            """
+            UPDATE ubicaciones
+            SET cedula = :cedula, correo = :correo
+            WHERE id = CAST(:id AS uuid)
+            """
+        ),
+        {"id": resultado["id"], "cedula": cedula, "correo": correo},
+    )
+    db.commit()
+    ubicacion = resultado.get("ubicacion")
+    if isinstance(ubicacion, dict):
+        ubicacion["cedula"] = cedula
+        ubicacion["correo"] = correo
+    return resultado
 
 
 def eliminar(db: Session, actor: Usuario, ubicacion_id: uuid.UUID) -> None:
@@ -212,6 +240,21 @@ def _rechazar(db: Session, actor: Usuario, errores: list[dict[str, str]]) -> Non
 
 def _errores_de_ficha(db: Session, datos: dict) -> list[dict[str, str]]:
     errores: list[dict[str, str]] = []
+    cedula = str(datos.get("cedula") or "").strip()
+    if not cedula_valida(cedula):
+        errores.append(
+            _error(
+                "cedula",
+                "cedula_invalida",
+                MENSAJE_CEDULA,
+                "Revise los 10 dígitos y el dígito verificador.",
+            )
+        )
+    correo = str(datos.get("correo") or "").strip()
+    if not _CORREO.fullmatch(correo):
+        errores.append(
+            _error("correo", "correo_invalido", MENSAJE_CORREO, "Escriba un correo con el formato nombre@dominio.")
+        )
     nombre = " ".join(str(datos.get("nombre") or "").split())
     if len(nombre) > _LIMITE_NOMBRE:
         errores.append(

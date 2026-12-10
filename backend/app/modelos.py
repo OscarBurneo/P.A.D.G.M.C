@@ -185,6 +185,8 @@ class Ubicacion(Base):
         index=True,
     )
     atributos_socio: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
+    cedula: Mapped[str | None] = mapped_column(String(10), nullable=True)
+    correo: Mapped[str | None] = mapped_column(String(254), nullable=True)
 
 
 class LoteImportacion(Base):

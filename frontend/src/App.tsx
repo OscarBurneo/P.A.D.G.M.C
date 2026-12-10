@@ -10,7 +10,7 @@ import { Inicio } from "./paginas/Inicio";
 import { Oportunidades } from "./paginas/Oportunidades";
 import { Parametros } from "./paginas/Parametros";
 import { UsuariosRoles } from "./paginas/UsuariosRoles";
-import { puede, permiteAlguno, useSesion } from "./sesion";
+import { puede, useSesion } from "./sesion";
 
 const Mapa = lazy(() => import("./paginas/Mapa").then((modulo) => ({ default: modulo.Mapa })));
 const RegistroSocio = lazy(() => import("./paginas/RegistroSocio").then((modulo) => ({ default: modulo.RegistroSocio })));
@@ -95,7 +95,7 @@ export function App() {
         path="/usuarios"
         element={
           <RutaPrivada>
-            {permiteAlguno(cuenta, ["usuarios.leer", "roles.leer"]) ? <UsuariosRoles /> : <SinPermiso />}
+            {cuenta?.rol.codigo === "administrador" ? <UsuariosRoles /> : <SinPermiso />}
           </RutaPrivada>
         }
       />
