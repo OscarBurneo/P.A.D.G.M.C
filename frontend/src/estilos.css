@@ -1431,6 +1431,22 @@ fieldset {
 legend { padding: 0 6px; font-family: var(--fuente-titulo); font-weight: 800; color: var(--navy); }
 .check { display: flex; gap: 0.55rem; align-items: flex-start; font-weight: 650; }
 .check small { display: block; font-weight: 500; color: var(--muted); }
+.dos-columnas fieldset .check {
+  margin: 0 -6px;
+  padding: 8px 6px;
+  border-radius: var(--radio-boton);
+}
+.dos-columnas fieldset .check:hover,
+.dos-columnas fieldset .check:focus-within {
+  background: color-mix(in srgb, var(--yellow) 18%, white);
+}
+.dos-columnas fieldset .check:has(input:checked) {
+  background: color-mix(in srgb, var(--yellow) 32%, white);
+}
+.dos-columnas fieldset .check:has(input:checked):hover,
+.dos-columnas fieldset .check:has(input:checked):focus-within {
+  background: color-mix(in srgb, var(--yellow) 48%, white);
+}
 .parametros { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
 .parametros li,
 .perfil-hash {
