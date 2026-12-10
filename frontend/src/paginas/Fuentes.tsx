@@ -2,6 +2,17 @@ import { useEffect, useState } from "react";
 import { api } from "../api";
 import { cargarTerritorio, invalidarTerritorio, type Territorio } from "../cobertura";
 import { Icono } from "../componentes/Icono";
+import { formatoEntero } from "../formato";
+
+type LoteFuente = {
+  id: string;
+  creado_en: string;
+  estado: string;
+  validos: number;
+  observadas: number;
+  rechazadas: number;
+  total: number;
+};
 
 const PASOS = [
   ["Ingreso", "CSV y formularios"],
@@ -14,6 +25,8 @@ export function Fuentes() {
   const [territorio, setTerritorio] = useState<Territorio | null>(null);
   const [notaImportacion, setNotaImportacion] = useState("");
   const [lotes, setLotes] = useState(0);
+  const [filas, setFilas] = useState<LoteFuente[]>([]);
+  const [consultaLotes, setConsultaLotes] = useState(true);
   const [error, setError] = useState("");
   const [mensaje, setMensaje] = useState("");
 
@@ -21,14 +34,23 @@ export function Fuentes() {
     invalidarTerritorio();
     const [cobertura, importaciones] = await Promise.all([
       cargarTerritorio(),
-      api<{ nota: string; lotes: unknown[] }>("/api/importaciones").catch(() => ({
-        nota: "La consulta de lotes no está disponible para este rol.",
-        lotes: [] as unknown[],
-      })),
+      api<{ nota: string; lotes: LoteFuente[] }>("/api/importaciones")
+        .then((respuesta) => ({ ...respuesta, disponible: true }))
+        .catch(() => ({
+          nota: "La consulta de lotes no está disponible para este rol.",
+          lotes: [] as LoteFuente[],
+          disponible: false,
+        })),
     ]);
     setTerritorio(cobertura);
     setNotaImportacion(importaciones.nota);
+    setConsultaLotes(importaciones.disponible);
     setLotes(importaciones.lotes.length);
+    setFilas(
+      [...importaciones.lotes].sort(
+        (a, b) => b.creado_en.localeCompare(a.creado_en) || b.id.localeCompare(a.id),
+      ),
+    );
   }
 
   useEffect(() => {
@@ -115,6 +137,40 @@ export function Fuentes() {
           <mark className="review">Sin registros</mark>
         </article>
       </section>
+      {consultaLotes && filas.length > 0 ? (
+        <section className="panel" aria-label="Lotes importados">
+          <div className="tabla-contenedor">
+            <table>
+              <caption>Lotes importados</caption>
+              <thead>
+                <tr>
+                  <th>Identificador</th>
+                  <th>Fecha</th>
+                  <th>Estado</th>
+                  <th>Registros</th>
+                </tr>
+              </thead>
+              <tbody>
+                {filas.map((lote) => (
+                  <tr key={lote.id}>
+                    <td>
+                      <span title={lote.id}>{lote.id.slice(0, 8)}</span>
+                    </td>
+                    <td>{new Date(lote.creado_en).toLocaleString("es-EC")}</td>
+                    <td>
+                      <mark>{lote.estado}</mark>
+                    </td>
+                    <td title="Válidos / observados / rechazados / total">
+                      {formatoEntero(lote.validos)} / {formatoEntero(lote.observadas)} / {formatoEntero(lote.rechazadas)} /{" "}
+                      {formatoEntero(lote.total)}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      ) : null}
     </div>
   );
 }

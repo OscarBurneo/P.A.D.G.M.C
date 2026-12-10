@@ -1266,8 +1266,8 @@ a.ranking-fila:hover { border-color: var(--blue-medium); }
 .source-card h2 { margin: 5px 0; font-size: 18px; }
 .source-card p { color: var(--muted); font-size: 13px; margin-top: 6px; }
 .source-card span { color: var(--muted); font-size: 11px; }
-.source-card mark {
-  grid-column: 1 / -1;
+.source-card mark,
+.tabla-contenedor mark {
   justify-self: start;
   padding: 6px 9px;
   color: var(--blue);
@@ -1275,6 +1275,7 @@ a.ranking-fila:hover { border-color: var(--blue-medium); }
   font-size: 11px;
   font-weight: 800;
 }
+.source-card mark { grid-column: 1 / -1; }
 .source-card mark.review { color: #7b5b00; background: #fff4c7; }
 .enlaces-fuente { overflow-wrap: anywhere; }
 
