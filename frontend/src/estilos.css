@@ -13,6 +13,7 @@
   --yellow: #ffcb35;
   --ambar: var(--yellow);
   --yellow-light: #ffe49d;
+  --radio-boton: 2px;
   --ink: #12334d;
   --tinta: var(--ink);
   --muted: #668397;
@@ -194,7 +195,53 @@ select:focus-visible {
 }
 .detalle-registro h2 { margin: 0 0 6px; font-size: 1rem; }
 .periodos-rapidos { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 12px; }
-.periodos-rapidos button[aria-pressed="true"] { background: #003b68; color: white; }
+.ficha-socio-pagina .formulario > button[type="button"],
+.ficha-socio-pagina td button,
+.detalle-registro > button,
+.periodos-rapidos button {
+  border: 1px solid var(--yellow);
+  border-radius: var(--radio-boton);
+  background: white;
+  color: var(--navy);
+  padding: 0.45rem 0.75rem;
+  font-weight: 700;
+}
+.ficha-socio-pagina .formulario > button[type="button"],
+.ficha-socio-pagina td button,
+.detalle-registro > button,
+.periodos-rapidos button[aria-pressed="true"] {
+  background: var(--yellow);
+  color: var(--navy);
+  border-color: var(--yellow);
+}
+.ficha-socio-pagina .formulario > button[type="button"]:hover:not(:disabled),
+.ficha-socio-pagina td button:hover,
+.detalle-registro > button:hover,
+.periodos-rapidos button:hover:not(:disabled) {
+  background: var(--yellow);
+  color: var(--navy);
+  box-shadow: inset 0 0 0 1px var(--navy);
+}
+.periodos-rapidos button[aria-pressed="true"],
+.periodos-rapidos button[aria-pressed="true"]:hover {
+  box-shadow: inset 0 0 0 2px var(--navy);
+}
+.ficha-socio-pagina .formulario > button[type="button"]:focus-visible,
+.ficha-socio-pagina td button:focus-visible,
+.detalle-registro > button:focus-visible,
+.periodos-rapidos button:focus-visible {
+  outline: 3px solid var(--navy);
+  outline-offset: 2px;
+}
+.ficha-socio-pagina .formulario > button[type="button"]:disabled {
+  background: var(--yellow-light);
+  color: var(--navy);
+  border-color: var(--yellow-light);
+  box-shadow: none;
+  cursor: not-allowed;
+  opacity: 1;
+}
+.ficha-socio-pagina td button + button { margin-left: 6px; }
 .lista-permisos { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
 .lista-permisos label { display: flex; gap: 8px; align-items: baseline; }
 .lista-permisos small { color: #5d7386; }
