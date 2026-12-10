@@ -20,7 +20,7 @@ export type PaginaExtra = {
   icono: NombreIcono;
 };
 
-/** Capítulos 01–06 del atlas. El número no se renumera si el rol oculta alguno. */
+/** Capítulos del atlas. El número de cada capítulo no cambia al reordenarlos ni si el rol oculta alguno. */
 export const CAPITULOS: Capitulo[] = [
   {
     a: "/",
@@ -40,6 +40,15 @@ export const CAPITULOS: Capitulo[] = [
     nota: "Capas de densidad, presencia comercial y focos de expansión sobre el territorio.",
     permiso: "mapas.ver",
     icono: "mapa",
+  },
+  {
+    a: "/registro-socio",
+    n: "07",
+    texto: "Registrar socio",
+    titulo: "Registro de potenciales socios",
+    nota: "Ficha de un potencial socio, con la ubicación marcada en el mapa.",
+    permiso: null,
+    icono: "personas",
   },
   {
     a: "/oportunidades",
@@ -76,15 +85,6 @@ export const CAPITULOS: Capitulo[] = [
     nota: "Cuentas, roles y permisos en una sola pantalla. Los permisos siguen siendo por rol.",
     permiso: ["usuarios.leer", "roles.leer"],
     icono: "usuarios",
-  },
-  {
-    a: "/registro-socio",
-    n: "07",
-    texto: "Registrar socio",
-    titulo: "Registro de potenciales socios",
-    nota: "Ficha de un potencial socio, con la ubicación marcada en el mapa.",
-    permiso: null,
-    icono: "personas",
   },
 ];
 
