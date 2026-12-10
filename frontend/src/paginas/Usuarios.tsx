@@ -182,20 +182,6 @@ export function Usuarios() {
     }
   }
 
-  async function cambiarRol(id: string, rolCodigo: string) {
-    setError("");
-    try {
-      await api(`/api/usuarios/${id}/rol`, {
-        method: "PUT",
-        body: JSON.stringify({ rol_codigo: rolCodigo }),
-      });
-      await cargar();
-      await recargar();
-    } catch (causa) {
-      setError(causa instanceof Error ? causa.message : "No se pudo cambiar el rol.");
-    }
-  }
-
   function abrirEdicion(item: Cuenta) {
     setErrorFicha("");
     setEditando(item);
@@ -366,25 +352,7 @@ export function Usuarios() {
                   <b>{item.nombre}</b>
                   <small>{item.correo}</small>
                 </div>
-                <span className="role-tag">
-                  {puede(cuenta, "roles.asignar") && item.activo ? (
-                    <select
-                      aria-label={`Rol de ${item.nombre}`}
-                      value={item.rol.codigo}
-                      disabled={esAdminItem}
-                      title={esAdminItem ? "Un usuario con rol administrador no puede cambiar de rol." : undefined}
-                      onChange={(evento) => void cambiarRol(item.id, evento.target.value)}
-                    >
-                      {(roles.length ? roles : [item.rol]).map((rol) => (
-                        <option key={rol.codigo} value={rol.codigo}>
-                          {rol.nombre}
-                        </option>
-                      ))}
-                    </select>
-                  ) : (
-                    item.rol.nombre
-                  )}
-                </span>
+                <span className="role-tag">{item.rol.nombre}</span>
                 <span className="area">{item.identificador}</span>
                 {cuenta?.rol.codigo === "administrador" ? (
                   <button type="button" className="secundario" onClick={() => abrirEdicion(item)}>

@@ -256,7 +256,9 @@ describe("alta de cuentas", () => {
     ];
     pintar();
     await screen.findByText("visor@example.com");
-    expect(screen.getByRole("combobox", { name: "Rol de Administrador" })).toBeDisabled();
+    const tarjeta = screen.getByText("admin@padgmc.example").closest("article") as HTMLElement;
+    expect(within(tarjeta).queryByRole("combobox")).not.toBeInTheDocument();
+    expect(tarjeta.querySelector(".role-tag")).toHaveTextContent("Administrador");
     expect(screen.getByRole("switch", { name: /Desactivar la cuenta de Administrador/ })).toBeDisabled();
 
     await user.click(screen.getByRole("button", { name: "Editar Administrador" }));
