@@ -1483,6 +1483,14 @@ table { width: 100%; border-collapse: collapse; background: white; }
 th,
 td { text-align: left; padding: 0.7rem; border-bottom: 1px solid var(--line); vertical-align: top; }
 caption { text-align: left; font-weight: 800; color: var(--navy); padding: 0.4rem 0.2rem 0.7rem; }
+.entidad-id {
+  display: block;
+  margin-top: 2px;
+  font-family: ui-monospace, "Cascadia Code", "Source Code Pro", Menlo, Consolas, monospace;
+  font-size: 0.75rem;
+  overflow-wrap: anywhere;
+  word-break: break-all;
+}
 .antes-despues { display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem; }
 .antes-despues pre { white-space: pre-wrap; background: var(--blue-light); padding: 0.6rem; margin: 0; }
 
