@@ -64,6 +64,18 @@ def cambiar_rol(db: Session, actor: Usuario, cuenta_id: uuid.UUID, rol_codigo: s
         )
     if cuenta.rol_id == rol.id:
         return a_publico(cuenta, incluir_permisos=False)
+    if cuenta.rol.codigo == "administrador" and rol.codigo != "administrador":
+        _fallo(
+            db,
+            actor_id,
+            actor_etiqueta,
+            str(cuenta.id),
+            "rol_administrador_inmutable",
+            "Un usuario con rol administrador no puede cambiar de rol.",
+            antes={"rol": cuenta.rol.codigo},
+            despues={"rol": cuenta.rol.codigo},
+            estado=409,
+        )
     if proteccion_activa(db) and es_ultimo_administrador_activo(db, cuenta) and rol.codigo != "administrador":
         _fallo(
             db,
@@ -98,6 +110,7 @@ def cambiar_rol(db: Session, actor: Usuario, cuenta_id: uuid.UUID, rol_codigo: s
 
 
 def reemplazar_permisos(db: Session, actor: Usuario, rol_codigo: str, codigos: list[str]) -> dict:
+    _solo_administrador(actor)
     actor_id, actor_etiqueta = actor.id, actor.identificador
     rol = db.scalar(select(Rol).options(selectinload(Rol.permisos)).where(Rol.codigo == rol_codigo.strip().casefold()))
     if rol is None:
@@ -169,6 +182,120 @@ def reemplazar_permisos(db: Session, actor: Usuario, rol_codigo: str, codigos: l
     db.commit()
     db.refresh(rol)
     return {"rol": _rol(rol), "sin_cambios": False, "matriz": _vigente(db)}
+
+
+def crear_rol(db: Session, actor: Usuario, codigo: str, nombre: str, descripcion: str, codigos: list[str]) -> dict:
+    _solo_administrador(actor)
+    limpio = codigo.strip().casefold().replace(" ", "-")
+    if limpio == "administrador" or db.scalar(select(Rol.id).where(Rol.codigo == limpio)):
+        raise ErrorAplicacion(409, "Ese código de rol no está disponible.", "rol_duplicado")
+    permisos = _permisos_validos(db, codigos)
+    rol = Rol(
+        codigo=limpio, nombre=nombre.strip(), descripcion=descripcion.strip() or "Rol creado por el administrador."
+    )
+    rol.permisos = permisos
+    db.add(rol)
+    db.flush()
+    registrar(
+        db,
+        actor_tipo="usuario",
+        actor_id=actor.id,
+        actor_etiqueta=actor.identificador,
+        operacion="roles.crear",
+        entidad_tipo="rol",
+        entidad_id=rol.codigo,
+        resultado="exito",
+        despues={"permisos": sorted(item.codigo for item in permisos)},
+        mensaje="Rol creado. Sigue pendiente de aprobación del catálogo.",
+    )
+    db.commit()
+    return {"rol": _rol(rol)}
+
+
+def eliminar_rol(db: Session, actor: Usuario, codigo: str, contrasena: str) -> None:
+    from app.seguridad.contrasenas import verificar
+
+    _solo_administrador(actor)
+    if not verificar(actor.hash_contrasena, contrasena):
+        raise ErrorAplicacion(401, "La contraseña no coincide.", "contrasena_incorrecta")
+    limpio = codigo.strip().casefold()
+    if limpio == "administrador":
+        raise ErrorAplicacion(409, "El rol administrador está protegido y no se elimina.", "rol_protegido")
+    rol = db.scalar(select(Rol).where(Rol.codigo == limpio))
+    if rol is None:
+        raise ErrorAplicacion(404, "El rol no existe.", "rol_inexistente")
+    if db.scalar(select(Usuario.id).where(Usuario.rol_id == rol.id)):
+        raise ErrorAplicacion(409, "Hay cuentas con ese rol. Cámbielas antes de eliminarlo.", "rol_en_uso")
+    db.delete(rol)
+    registrar(
+        db,
+        actor_tipo="usuario",
+        actor_id=actor.id,
+        actor_etiqueta=actor.identificador,
+        operacion="roles.eliminar",
+        entidad_tipo="rol",
+        entidad_id=limpio,
+        resultado="exito",
+        mensaje="Rol eliminado tras confirmar la contraseña.",
+    )
+    db.commit()
+
+
+def ajustar_permisos_cuenta(db: Session, actor: Usuario, cuenta_id: uuid.UUID, codigos: list[str] | None) -> dict:
+    _solo_administrador(actor)
+    cuenta = db.scalar(select(Usuario).options(selectinload(Usuario.rol)).where(Usuario.id == cuenta_id))
+    if cuenta is None:
+        raise ErrorAplicacion(404, "La cuenta no existe.", "cuenta_inexistente")
+    anterior = cuenta.rol.codigo
+    if codigos is None:
+        cuenta.permisos_ajuste = None
+    else:
+        if cuenta.rol.codigo == "administrador":
+            raise ErrorAplicacion(
+                409,
+                "Una cuenta administradora no admite un ajuste de permisos. Conserva los de su rol.",
+                "permisos_irrevocables",
+            )
+        permisos = _permisos_validos(db, codigos)
+        cuenta.permisos_ajuste = sorted(item.codigo for item in permisos)
+    cuenta.actualizado_en = ahora_utc()
+    if cuenta.rol.codigo != anterior:
+        raise ErrorAplicacion(500, "El ajuste no puede cambiar el rol.", "rol_alterado")
+    registrar(
+        db,
+        actor_tipo="usuario",
+        actor_id=actor.id,
+        actor_etiqueta=actor.identificador,
+        operacion="permisos.ajustar_cuenta",
+        entidad_tipo="cuenta",
+        entidad_id=str(cuenta.id),
+        resultado="exito",
+        despues={"rol": cuenta.rol.codigo, "ajuste": cuenta.permisos_ajuste},
+        mensaje="Permisos de la cuenta ajustados sin cambiar su rol.",
+    )
+    db.commit()
+    return a_publico(cuenta, incluir_permisos=True)
+
+
+def _solo_administrador(actor: Usuario) -> None:
+    if actor.rol.codigo != "administrador":
+        raise ErrorAplicacion(403, "Solo el rol administrador puede modificar roles.", "rol_protegido")
+
+
+def _permisos_validos(db: Session, codigos: list[str]) -> list[Permiso]:
+    unicos: list[str] = []
+    vistos: set[str] = set()
+    for codigo in codigos:
+        limpio = codigo.strip()
+        if limpio and limpio not in vistos:
+            vistos.add(limpio)
+            unicos.append(limpio)
+    if "sesion.cerrar" not in vistos:
+        unicos.append("sesion.cerrar")
+    encontrados = list(db.scalars(select(Permiso).where(Permiso.codigo.in_(unicos))).all())
+    if len(encontrados) != len(unicos):
+        raise ErrorAplicacion(422, "Hay permisos que no están en el catálogo.", "permiso_desconocido")
+    return encontrados
 
 
 def _publicar(db: Session) -> str:

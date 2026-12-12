@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { api } from "../api";
 import { Icono } from "../componentes/Icono";
 import { formatoEntero } from "../formato";
@@ -67,6 +68,7 @@ const MOTIVOS: Record<string, string> = {
 
 export function Importar() {
   const entrada = useRef<HTMLInputElement>(null);
+  const [params] = useSearchParams();
   const [nota, setNota] = useState("Cargando el historial de importaciones…");
   const [columnas, setColumnas] = useState<Columna[]>([]);
   const [lotes, setLotes] = useState<Lote[]>([]);
@@ -117,7 +119,10 @@ export function Importar() {
   }
 
   useEffect(() => {
-    void refrescar().catch((causa: unknown) => setError(causa instanceof Error ? causa.message : "No se pudo consultar las importaciones."));
+    const pedido = params.get("lote");
+    void refrescar()
+      .then(() => (pedido ? abrir(pedido) : undefined))
+      .catch((causa: unknown) => setError(causa instanceof Error ? causa.message : "No se pudo consultar las importaciones."));
   }, []);
 
   function tomar(lote: Lote) {
@@ -348,6 +353,27 @@ export function Importar() {
         ) : null}
         <p className="nota-capa">Retirar conserva el archivo. El lote deja de contar en el análisis.</p>
       </aside>
+      {informe ? (
+        <section className="panel span-completo" aria-label="Resumen del proceso">
+          <h2>Resumen del proceso</h2>
+          <p>
+            {informe.total_aceptadas} aceptadas · {informe.total_observadas} observadas · {informe.total_rechazadas} rechazadas
+          </p>
+          {Object.keys(informe.motivos).length === 0 ? <p>Sin errores por columna.</p> : (
+            <table>
+              <caption>Errores por regla y columna</caption>
+              <tbody>
+                {Object.entries(informe.motivos).map(([motivo, cantidad]) => (
+                  <tr key={motivo}>
+                    <td>{motivo.replaceAll("_", " ")}</td>
+                    <td>{cantidad}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </section>
+      ) : null}
       {informe && informe.muestra.length > 0 ? (
         <section className="panel span-completo">
           <h2>Filas observadas y rechazadas</h2>

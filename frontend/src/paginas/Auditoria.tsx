@@ -34,6 +34,21 @@ type Filtros = {
 };
 
 const TAMANO = 20;
+const ETIQUETAS_ENTIDAD: Record<string, string> = {
+  cuenta: "Cuenta",
+  rol: "Rol",
+  permiso: "Permiso",
+  lote: "Lote",
+  ubicacion: "Ficha de socio",
+  sesion: "Sesión",
+  parametro: "Parámetro",
+  provincia: "Provincia",
+  solicitud: "Solicitud",
+};
+
+function etiquetaEntidad(tipo: string) {
+  return ETIQUETAS_ENTIDAD[tipo] ?? tipo;
+}
 const VACIOS: Filtros = { actor: "", operacion: "", entidad: "", lote: "", resultado: "", desde: "", hasta: "" };
 
 export function Auditoria() {
@@ -167,8 +182,9 @@ export function Auditoria() {
                   </td>
                   <td>{evento.operacion}</td>
                   <td>
-                    {evento.entidad_tipo}
-                    {evento.entidad_id ? <small>{evento.entidad_id}</small> : null}
+                    {etiquetaEntidad(evento.entidad_tipo)}
+                    {evento.entidad_id ? ":" : ""}
+                    {evento.entidad_id ? <small className="entidad-id">{evento.entidad_id}</small> : null}
                   </td>
                   <td>{evento.resultado === "exito" ? "Éxito" : "Fallo"}</td>
                   <td>

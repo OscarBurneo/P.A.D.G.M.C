@@ -114,7 +114,7 @@ _REGLAS: dict[str, tuple[str, str, str]] = {
 }
 
 
-def registrar(db: Session, actor: Usuario, datos: object) -> dict:
+def registrar(db: Session, actor: Usuario, datos: object, extras: dict[str, str] | None = None) -> dict:
     if not isinstance(datos, dict):
         _rechazar(db, actor, [_error("cuerpo", "tipo_cuerpo")])
     textos, errores_tipo = _textos(datos)
@@ -129,6 +129,17 @@ def registrar(db: Session, actor: Usuario, datos: object) -> dict:
     if errores or fila.clasificacion != "aceptada":
         _rechazar(db, actor, errores or [_error("cuerpo", "ubicacion_invalida")])
     identificador = _insertar(db, fila)
+    if extras:
+        db.execute(
+            text(
+                """
+                UPDATE ubicaciones
+                SET atributos_socio = atributos_socio || CAST(:extra AS jsonb)
+                WHERE id = CAST(:id AS uuid)
+                """
+            ),
+            {"id": identificador, "extra": json.dumps(extras)},
+        )
     auditar(
         db,
         actor_tipo="usuario",
@@ -138,25 +149,32 @@ def registrar(db: Session, actor: Usuario, datos: object) -> dict:
         entidad_tipo="ubicacion",
         entidad_id=identificador,
         resultado="exito",
-        despues={"clasificacion": "aceptada", "identificador_clave": fila.identificador_clave},
+        despues={
+            "clasificacion": "aceptada",
+            "identificador_clave": fila.identificador_clave,
+            **(extras or {}),
+        },
         mensaje="Alta manual de una ubicación aceptada.",
     )
     db.commit()
+    ubicacion = {
+        "identificador_socio": fila.identificador,
+        "nombre": fila.nombre,
+        "latitud": fila.latitud,
+        "longitud": fila.longitud,
+        "provincia": fila.provincia,
+        "canton": fila.canton,
+        "agencia": fila.agencia,
+        "fecha": fila.fecha,
+    }
+    if extras:
+        ubicacion.update(extras)
     return {
         "id": identificador,
         "clasificacion": "aceptada",
         "contrato_version": VERSION_CONTRATO,
         "mensaje": "La ubicación quedó registrada.",
-        "ubicacion": {
-            "identificador_socio": fila.identificador,
-            "nombre": fila.nombre,
-            "latitud": fila.latitud,
-            "longitud": fila.longitud,
-            "provincia": fila.provincia,
-            "canton": fila.canton,
-            "agencia": fila.agencia,
-            "fecha": fila.fecha,
-        },
+        "ubicacion": ubicacion,
     }
 
 

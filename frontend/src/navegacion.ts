@@ -20,7 +20,7 @@ export type PaginaExtra = {
   icono: NombreIcono;
 };
 
-/** Capítulos 01–06 del atlas. El número no se renumera si el rol oculta alguno. */
+/** Capítulos del atlas. El número de cada capítulo no cambia al reordenarlos ni si el rol oculta alguno. */
 export const CAPITULOS: Capitulo[] = [
   {
     a: "/",
@@ -40,6 +40,15 @@ export const CAPITULOS: Capitulo[] = [
     nota: "Capas de densidad, presencia comercial y focos de expansión sobre el territorio.",
     permiso: "mapas.ver",
     icono: "mapa",
+  },
+  {
+    a: "/registro-socio",
+    n: "07",
+    texto: "Registrar socio",
+    titulo: "Registro de potenciales socios",
+    nota: "Ficha de un potencial socio, con la ubicación marcada en el mapa.",
+    permiso: null,
+    icono: "personas",
   },
   {
     a: "/oportunidades",
@@ -112,7 +121,8 @@ export const NOTAS_BITACORA: Record<string, string> = {
   "/oportunidades": "El índice de expansión sigue siendo ilustrativo. El ranking del resumen ya ordena provincias con registros publicados.",
   "/importar": "CSV o XLSX según el contrato propuesto. El flujo es seleccionar, mapear, validar y publicar. Cancelar vale antes de procesar; retirar conserva el archivo.",
   "/fuentes": "Cada lote conserva su archivo. Los límites provinciales tienen ficha de fuente.",
-  "/usuarios": "Desactive accesos que no se utilicen. La API no ofrece reactivar una cuenta. Los permisos se guardan por rol y aplican en la siguiente solicitud.",
+  "/registro-socio": "El identificador es provisional. La cédula se valida con el dígito verificador y el correo es obligatorio. El barrio es texto libre. El punto se contrasta con la provincia porque no hay contorno de cantón.",
+  "/usuarios": "Editar abre la ficha de la cuenta y sus permisos. Un administrador no cambia de rol ni admite un ajuste. La última cuenta administradora activa no se desactiva.",
   "/auditoria": "Las acciones de cuentas, roles, cobertura e importación quedan en este registro inmutable.",
   "/parametros": "La lista de provincias con agencia es configuración real. El resto de valores sigue pendiente de aprobación.",
   "/ayuda": "Esta guía no modifica datos de la cooperativa.",
