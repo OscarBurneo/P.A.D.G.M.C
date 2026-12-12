@@ -42,6 +42,7 @@ export function Fuentes() {
   const [consultaLotes, setConsultaLotes] = useState(true);
   const [error, setError] = useState("");
   const [mensaje, setMensaje] = useState("");
+  const [lotesAbiertos, setLotesAbiertos] = useState(false);
 
   async function cargar() {
     invalidarTerritorio();
@@ -71,6 +72,7 @@ export function Fuentes() {
   }, []);
 
   const fuente = territorio?.fuente;
+  const hayLotes = consultaLotes && filas.length > 0;
 
   return (
     <div className="sources-layout">
@@ -140,6 +142,20 @@ export function Fuentes() {
           <mark>Disponible</mark>
         </article>
         <article className="source-card">
+          {hayLotes ? (
+            <button
+              type="button"
+              className="boton-chevron"
+              aria-expanded={lotesAbiertos}
+              aria-controls="tabla-lotes-importados"
+              aria-label={lotesAbiertos ? "Ocultar lotes" : "Mostrar lotes"}
+              onClick={() => setLotesAbiertos((abierto) => !abierto)}
+            >
+              <svg viewBox="0 0 24 24" className="icono" aria-hidden="true">
+                <path d="M6 9l6 6 6-6" />
+              </svg>
+            </button>
+          ) : null}
           <div className="source-mark vacio">—</div>
           <div>
             <span>Registros de socios</span>
@@ -150,8 +166,8 @@ export function Fuentes() {
           <mark className="review">Sin registros</mark>
         </article>
       </section>
-      {consultaLotes && filas.length > 0 ? (
-        <section className="panel" aria-label="Lotes importados">
+      {hayLotes ? (
+        <section id="tabla-lotes-importados" className="panel" aria-label="Lotes importados" hidden={!lotesAbiertos}>
           <div className="tabla-contenedor">
             <table>
               <caption>Lotes importados</caption>

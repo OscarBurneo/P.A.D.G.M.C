@@ -1247,6 +1247,7 @@ a.ranking-fila:hover { border-color: var(--blue-medium); }
 .flow small { color: var(--muted); }
 .source-stack { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
 .source-card {
+  position: relative;
   min-height: 190px;
   display: grid;
   grid-template-columns: 72px minmax(0, 1fr);
@@ -1256,6 +1257,25 @@ a.ranking-fila:hover { border-color: var(--blue-medium); }
   border: 1px solid var(--line);
   background: white;
 }
+.boton-chevron {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  z-index: 1;
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radio-boton);
+  background: var(--yellow);
+  color: var(--navy);
+}
+.boton-chevron .icono { width: 20px; height: 20px; }
+.boton-chevron[aria-expanded="true"] .icono { transform: rotate(180deg); }
+.boton-chevron:hover { box-shadow: inset 0 0 0 1px var(--navy); }
+.boton-chevron:focus-visible { outline: 3px solid var(--navy); outline-offset: 2px; }
 .source-mark {
   width: 72px;
   height: 72px;

@@ -107,6 +107,13 @@ describe("lotes en fuentes", () => {
     });
     const usuario = userEvent.setup();
     pintar();
+    const mostrar = await screen.findByRole("button", { name: "Mostrar lotes" });
+    expect(mostrar).toHaveAttribute("aria-expanded", "false");
+    expect(mostrar).toHaveAttribute("aria-controls", "tabla-lotes-importados");
+    expect(screen.queryByRole("table", { name: "Lotes importados" })).not.toBeInTheDocument();
+    await usuario.click(mostrar);
+    expect(mostrar).toHaveAttribute("aria-expanded", "true");
+    expect(mostrar).toHaveAccessibleName("Ocultar lotes");
     expect(await screen.findByRole("columnheader", { name: "Archivo" })).toBeInTheDocument();
     expect(screen.getByRole("columnheader", { name: "Filas válidas" })).toBeInTheDocument();
     expect(screen.getByRole("columnheader", { name: "Filas rechazadas" })).toBeInTheDocument();
@@ -125,6 +132,9 @@ describe("lotes en fuentes", () => {
     expect(screen.queryByText("Con observaciones")).not.toBeInTheDocument();
     expect(screen.queryByText("Rechazado")).not.toBeInTheDocument();
 
+    await usuario.click(screen.getByRole("button", { name: "Ocultar lotes" }));
+    expect(screen.queryByRole("table", { name: "Lotes importados" })).not.toBeInTheDocument();
+    await usuario.click(screen.getByRole("button", { name: "Mostrar lotes" }));
     await usuario.click(screen.getAllByRole("button", { name: "Ver detalle" })[0]);
     expect(await screen.findByRole("heading", { name: "socios_loja.csv" })).toBeInTheDocument();
     expect(api.mock.calls.some((llamada) => llamada[0] === `/api/importaciones/${reciente.id}`)).toBe(true);
@@ -136,6 +146,7 @@ describe("lotes en fuentes", () => {
     expect(await screen.findByText("Este recorrido es el proceso previsto. Todavía no hay lotes de socios que lo alimenten.")).toBeInTheDocument();
     expect(screen.getByText("Sin lotes")).toBeInTheDocument();
     expect(screen.queryByRole("table", { name: "Lotes importados" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Mostrar lotes" })).not.toBeInTheDocument();
   });
 
   it("no muestra la tabla si el rol no puede consultar los lotes", async () => {
@@ -143,5 +154,6 @@ describe("lotes en fuentes", () => {
     pintar();
     expect(await screen.findByText("La consulta de lotes no está disponible para este rol.")).toBeInTheDocument();
     expect(screen.queryByRole("table", { name: "Lotes importados" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Mostrar lotes" })).not.toBeInTheDocument();
   });
 });
