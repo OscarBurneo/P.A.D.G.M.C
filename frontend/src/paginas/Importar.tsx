@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { api } from "../api";
 import { Icono } from "../componentes/Icono";
 import { formatoEntero } from "../formato";
@@ -67,6 +68,7 @@ const MOTIVOS: Record<string, string> = {
 
 export function Importar() {
   const entrada = useRef<HTMLInputElement>(null);
+  const [params] = useSearchParams();
   const [nota, setNota] = useState("Cargando el historial de importaciones…");
   const [columnas, setColumnas] = useState<Columna[]>([]);
   const [lotes, setLotes] = useState<Lote[]>([]);
@@ -117,7 +119,10 @@ export function Importar() {
   }
 
   useEffect(() => {
-    void refrescar().catch((causa: unknown) => setError(causa instanceof Error ? causa.message : "No se pudo consultar las importaciones."));
+    const pedido = params.get("lote");
+    void refrescar()
+      .then(() => (pedido ? abrir(pedido) : undefined))
+      .catch((causa: unknown) => setError(causa instanceof Error ? causa.message : "No se pudo consultar las importaciones."));
   }, []);
 
   function tomar(lote: Lote) {

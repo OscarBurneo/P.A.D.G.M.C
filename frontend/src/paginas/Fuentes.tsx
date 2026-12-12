@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { api } from "../api";
 import { cargarTerritorio, invalidarTerritorio, type Territorio } from "../cobertura";
 import { Icono } from "../componentes/Icono";
@@ -6,12 +7,13 @@ import { formatoEntero } from "../formato";
 
 type LoteFuente = {
   id: string;
+  nombre: string;
   creado_en: string;
   estado: string;
+  estado_codigo: string;
   validos: number;
-  observadas: number;
   rechazadas: number;
-  total: number;
+  cuenta_en_analisis: boolean;
 };
 
 const PASOS = [
@@ -21,7 +23,18 @@ const PASOS = [
   ["Modelo", "Índice de oportunidad"],
 ] as const;
 
+function claseEstado(codigo: string) {
+  if (codigo === "completado") {
+    return undefined;
+  }
+  if (codigo === "finalizado_con_errores") {
+    return "review";
+  }
+  return "neutro";
+}
+
 export function Fuentes() {
+  const navigate = useNavigate();
   const [territorio, setTerritorio] = useState<Territorio | null>(null);
   const [notaImportacion, setNotaImportacion] = useState("");
   const [lotes, setLotes] = useState(0);
@@ -145,9 +158,15 @@ export function Fuentes() {
               <thead>
                 <tr>
                   <th>Identificador</th>
+                  <th>Archivo</th>
                   <th>Fecha</th>
                   <th>Estado</th>
-                  <th>Registros</th>
+                  <th>Filas válidas</th>
+                  <th>Filas rechazadas</th>
+                  <th>Cuenta en el análisis</th>
+                  <th>
+                    <span className="sr">Acción</span>
+                  </th>
                 </tr>
               </thead>
               <tbody>
@@ -156,13 +175,26 @@ export function Fuentes() {
                     <td>
                       <span title={lote.id}>{lote.id.slice(0, 8)}</span>
                     </td>
+                    <td>{lote.nombre}</td>
                     <td>{new Date(lote.creado_en).toLocaleString("es-EC")}</td>
                     <td>
-                      <mark>{lote.estado}</mark>
+                      <mark className={claseEstado(lote.estado_codigo)}>{lote.estado}</mark>
                     </td>
-                    <td title="Válidos / observados / rechazados / total">
-                      {formatoEntero(lote.validos)} / {formatoEntero(lote.observadas)} / {formatoEntero(lote.rechazadas)} /{" "}
-                      {formatoEntero(lote.total)}
+                    <td>{formatoEntero(lote.validos)}</td>
+                    <td>{formatoEntero(lote.rechazadas)}</td>
+                    <td>
+                      <mark className={lote.cuenta_en_analisis ? undefined : "neutro"}>
+                        {lote.cuenta_en_analisis ? "Sí" : "No"}
+                      </mark>
+                    </td>
+                    <td>
+                      <button
+                        type="button"
+                        className="boton-ambar"
+                        onClick={() => navigate(`/importar?lote=${encodeURIComponent(lote.id)}`)}
+                      >
+                        Ver detalle
+                      </button>
                     </td>
                   </tr>
                 ))}

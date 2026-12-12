@@ -195,6 +195,7 @@ select:focus-visible {
 }
 .detalle-registro h2 { margin: 0 0 6px; font-size: 1rem; }
 .periodos-rapidos { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 12px; }
+.boton-ambar,
 .ficha-socio-pagina .formulario > button[type="button"],
 .ficha-socio-pagina td button,
 .detalle-registro > button,
@@ -206,6 +207,7 @@ select:focus-visible {
   padding: 0.45rem 0.75rem;
   font-weight: 700;
 }
+.boton-ambar,
 .ficha-socio-pagina .formulario > button[type="button"],
 .ficha-socio-pagina td button,
 .detalle-registro > button,
@@ -214,6 +216,7 @@ select:focus-visible {
   color: var(--navy);
   border-color: var(--yellow);
 }
+.boton-ambar:hover:not(:disabled),
 .ficha-socio-pagina .formulario > button[type="button"]:hover:not(:disabled),
 .ficha-socio-pagina td button:hover,
 .detalle-registro > button:hover,
@@ -226,6 +229,7 @@ select:focus-visible {
 .periodos-rapidos button[aria-pressed="true"]:hover {
   box-shadow: inset 0 0 0 2px var(--navy);
 }
+.boton-ambar:focus-visible,
 .ficha-socio-pagina .formulario > button[type="button"]:focus-visible,
 .ficha-socio-pagina td button:focus-visible,
 .detalle-registro > button:focus-visible,
@@ -1276,7 +1280,9 @@ a.ranking-fila:hover { border-color: var(--blue-medium); }
   font-weight: 800;
 }
 .source-card mark { grid-column: 1 / -1; }
-.source-card mark.review { color: #7b5b00; background: #fff4c7; }
+.source-card mark.review,
+.tabla-contenedor mark.review { color: #7b5b00; background: #fff4c7; }
+.tabla-contenedor mark.neutro { color: var(--muted); background: #eef2f5; }
 .enlaces-fuente { overflow-wrap: anywhere; }
 
 .pestanas { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 16px; }
