@@ -184,15 +184,23 @@ def reemplazar_permisos(db: Session, actor: Usuario, rol_codigo: str, codigos: l
     return {"rol": _rol(rol), "sin_cambios": False, "matriz": _vigente(db)}
 
 
+def _descripcion_de_escritura(descripcion: str) -> str:
+    limpia = descripcion.strip()
+    if not limpia:
+        raise ErrorAplicacion(422, "La descripción del rol es obligatoria.", "descripcion_vacia")
+    if len(limpia) > 500:
+        raise ErrorAplicacion(422, "La descripción del rol admite como máximo 500 caracteres.", "descripcion_larga")
+    return limpia
+
+
 def crear_rol(db: Session, actor: Usuario, codigo: str, nombre: str, descripcion: str, codigos: list[str]) -> dict:
     _solo_administrador(actor)
+    texto = _descripcion_de_escritura(descripcion)
     limpio = codigo.strip().casefold().replace(" ", "-")
     if limpio == "administrador" or db.scalar(select(Rol.id).where(Rol.codigo == limpio)):
         raise ErrorAplicacion(409, "Ese código de rol no está disponible.", "rol_duplicado")
     permisos = _permisos_validos(db, codigos)
-    rol = Rol(
-        codigo=limpio, nombre=nombre.strip(), descripcion=descripcion.strip() or "Rol creado por el administrador."
-    )
+    rol = Rol(codigo=limpio, nombre=nombre.strip(), descripcion=texto)
     rol.permisos = permisos
     db.add(rol)
     db.flush()
@@ -218,6 +226,7 @@ def editar_rol(db: Session, actor: Usuario, codigo: str, nombre: str, descripcio
     rol = db.scalar(select(Rol).options(selectinload(Rol.permisos)).where(Rol.codigo == limpio))
     if rol is None:
         raise ErrorAplicacion(404, "El rol no existe.", "rol_inexistente")
+    texto = _descripcion_de_escritura(descripcion)
     nombre_limpio = " ".join(nombre.split())
     if not nombre_limpio:
         raise ErrorAplicacion(422, "El nombre del rol no puede quedar vacío.", "nombre_vacio")
@@ -225,7 +234,7 @@ def editar_rol(db: Session, actor: Usuario, codigo: str, nombre: str, descripcio
     if duplicado is not None:
         raise ErrorAplicacion(409, "Ya hay un rol con ese nombre.", "nombre_duplicado")
     antes = {"nombre": rol.nombre, "descripcion": rol.descripcion}
-    despues = {"nombre": nombre_limpio, "descripcion": descripcion.strip()}
+    despues = {"nombre": nombre_limpio, "descripcion": texto}
     if antes == despues:
         return {"rol": _rol(rol), "sin_cambios": True}
     rol.nombre = nombre_limpio

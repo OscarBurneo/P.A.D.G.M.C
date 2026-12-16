@@ -55,6 +55,26 @@ def test_editar_rol_rechaza_un_nombre_duplicado_o_vacio(admin: TestClient) -> No
     assert analista["nombre"] == f"Analista {codigo}"
 
 
+def test_la_descripcion_es_obligatoria_al_crear_y_al_editar(admin: TestClient) -> None:
+    codigo = f"analista-{uuid4().hex[:8]}"
+    vacia = admin.post(
+        "/api/roles",
+        json={"codigo": codigo, "nombre": "Analista nuevo", "descripcion": "   ", "permisos": ["sesion.cerrar"]},
+    )
+    assert vacia.status_code == 422, vacia.text
+    assert vacia.json()["codigo"] == "descripcion_vacia"
+    _alta(admin, codigo, f"Analista {codigo}")
+    espacios = admin.patch(f"/api/roles/{codigo}", json={"nombre": f"Analista {codigo}", "descripcion": " "})
+    assert espacios.status_code == 422, espacios.text
+    assert espacios.json()["codigo"] == "descripcion_vacia"
+    larga = "x" * 501
+    exceso = admin.patch(f"/api/roles/{codigo}", json={"nombre": f"Analista {codigo}", "descripcion": larga})
+    assert exceso.status_code == 422, exceso.text
+    intacto = admin.get("/api/roles")
+    analista = next(rol for rol in intacto.json()["roles"] if rol["codigo"] == codigo)
+    assert analista["descripcion"] == "Rol de prueba"
+
+
 def test_editar_rol_exige_el_permiso_de_crear_roles(admin: TestClient) -> None:
     codigo = f"analista-{uuid4().hex[:8]}"
     _alta(admin, codigo, f"Analista {codigo}")

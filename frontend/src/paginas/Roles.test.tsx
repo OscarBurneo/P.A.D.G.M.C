@@ -70,7 +70,8 @@ describe("formulario de edición de rol", () => {
     expect(screen.getByRole("button", { name: "Eliminar rol" })).toHaveClass("boton-ambar");
 
     await usuario.click(screen.getByRole("button", { name: "Editar" }));
-    expect(screen.getByRole("form", { name: "Editar rol" })).toBeInTheDocument();
+    const dialogo = screen.getByRole("dialog", { name: "Editar rol" });
+    expect(dialogo).toHaveAttribute("aria-modal", "true");
     const nombre = screen.getByLabelText("Nombre");
     expect(nombre).toHaveValue("Usuario registrado");
     expect(screen.getByLabelText("Descripción")).toHaveValue("Consulta del atlas");
@@ -88,6 +89,20 @@ describe("formulario de edición de rol", () => {
       );
     });
     expect(await screen.findByText("Rol actualizado.")).toBeInTheDocument();
-    expect(screen.queryByRole("form", { name: "Editar rol" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("dialog", { name: "Editar rol" })).not.toBeInTheDocument();
+  });
+
+  it("exige la descripción antes de guardar", async () => {
+    const usuario = userEvent.setup();
+    render(<Roles />);
+    await usuario.click(await screen.findByRole("button", { name: "Editar" }));
+    const descripcion = screen.getByLabelText("Descripción");
+    await usuario.clear(descripcion);
+    await usuario.type(descripcion, "   ");
+    await usuario.click(screen.getByRole("button", { name: "Guardar cambios" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("La descripción del rol es obligatoria.");
+    expect(api.mock.calls.some((llamada) => llamada[1]?.method === "PATCH")).toBe(false);
+    await usuario.keyboard("{Escape}");
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 });
