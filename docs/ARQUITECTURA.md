@@ -1,4 +1,4 @@
-# Arquitectura (hasta el Sprint 2)
+# Arquitectura (hasta el Sprint 4)
 
 Equivalencia de numeración: Sprint 0 del backlog = Sprint 1 de Jira; Sprints 1 y 2 del backlog = Sprint 2 de Jira.
 
@@ -14,12 +14,15 @@ Cada módulo habla con los demás por funciones Python y por las rutas HTTP de a
 | --- | --- | --- |
 | `auth` | `POST /api/auth/iniciar-sesion`, `POST /api/auth/cerrar-sesion`, `GET /api/auth/yo` | Entregado |
 | `usuarios` | Alta, consulta, edición de nombre, correo y contraseña, desactivación | Entregado |
-| `autorizacion` | Catálogo de roles y permisos; cambio de rol; permisos por rol | Entregado |
+| `autorizacion` | Catálogo de roles y permisos; cambio de rol; permisos por rol; crear, editar y eliminar roles; ajuste de permisos por cuenta | Entregado. `PATCH /api/roles/{codigo}` (commit `74cdd83`) cambia nombre y descripción |
 | `auditoria` | Consulta. No hay edición ni borrado | Entregado. El sprint 2 suma eventos de importación |
 | `admin` | Parámetros de negocio y perfil de hash de solo lectura | Entregado |
 | `mapas` | Agregado sin posiciones de personas, resumen con índice y `GET /api/mapas/calor` | El calor es una grilla, no un socio |
 | `cobertura` | `GET /api/cobertura/provincias`, `PATCH /api/cobertura/provincias/{codigo}` | Límites ADM1 y provincias con agencia |
-| `ubicaciones` | Conteo de lo aceptado y `POST /api/ubicaciones` con la validación de HU-05 | El alta manual no entra al mapa; el lote publicado sí |
+| `ubicaciones` | Conteo de lo aceptado, `POST /api/ubicaciones` con la validación de HU-05, listado `GET /api/ubicaciones/registros` y detalle `GET /api/ubicaciones/{id}/detalle` | El detalle exige `mapas.detalle` |
+| `socios` | `GET /api/socios/catalogo`, `GET /api/socios/provincia`, `GET /api/socios/recientes`, `POST /api/socios` y `DELETE /api/socios/{id}` | Ficha de potencial socio (HU-83). Alta, recientes y baja exigen `registros.crear` |
+| `avisos` | `GET /api/avisos` | Avisos de lotes completados, finalizados con errores o cancelados (HU-17). El estado leído se guarda en el navegador |
+| `dashboard` | `GET /api/dashboard/resumen` y `GET /api/dashboard/mapa` | Indicadores del inicio |
 | `importaciones` | Carga, mapeo, publicación, cancelación, retiro e historial | Entregado con contrato propuesto |
 | `validacion` | `GET /api/validacion` y `GET /api/validacion/{lote_id}` | Informe de encabezados y filas |
 | `analitica` | Interfaz `ProcesoAnalitico`, ejemplo, e índice `indice_concentracion` | El ejemplo no cambia. El índice es propuesto |
@@ -30,13 +33,13 @@ Esos tres contratos de autenticación no deben cambiar de ruta cuando entre un p
 
 | Tabla | Uso |
 | --- | --- |
-| `roles`, `permisos`, `rol_permiso` | RBAC. No hay excepciones por cuenta |
+| `roles`, `permisos`, `rol_permiso` | RBAC por rol |
 | `matrices_acceso` | Versión de la matriz. La inicial es `0.1.0-propuesta` |
-| `usuarios` | Cuenta. La contraseña solo existe como hash |
+| `usuarios` | Cuenta. La contraseña solo existe como hash. `permisos_ajuste` (JSONB, migración 0006) guarda el ajuste de permisos de la cuenta; nulo si no hay ajuste |
 | `sesiones` | Token aleatorio; en base se guarda su SHA-256 |
 | `eventos_auditoria` | Append-only |
 | `parametros` | Valores de negocio editables |
-| `ubicaciones` | `geometry(Point, 4326)`, `lote_id` y `atributos_socio` al publicar |
+| `ubicaciones` | `geometry(Point, 4326)`, `lote_id` y `atributos_socio` al publicar. `cedula` y `correo` (migración 0007), nulos para las filas importadas y obligatorios en la ficha |
 | `lotes_importacion`, `intentos_carga`, `informes_validacion` | Carga, intento auditado e informe. El archivo vive en disco |
 | `catalogos_proceso`, `ejecuciones_analisis`, `resultados_analisis`, `zonas_analisis` | Índice de concentración. Solo entra lo necesario para el ranking |
 | `limites_provinciales` | Contorno ADM1 de Ecuador, `geometry(MultiPolygon, 4326)`. Fuente en `backend/app/recursos/geografia/FUENTE.md` |
@@ -84,6 +87,7 @@ La matriz propuesta, versión `0.1.0-propuesta`, estado `pendiente_de_aprobacion
 | `mapas.ver`, `ubicaciones.consultar` | sí | sí |
 | `mapas.ver_puntos` | sí | no |
 | `mapas.detalle` | sí | no |
+| `registros.crear` | sí | no |
 | `parametros.leer`, `parametros.editar` | sí | no |
 | `analitica.ejemplo`, `importaciones.cargar`, `importaciones.publicar`, `importaciones.retirar`, `validacion.consultar` | sí | no |
 
@@ -207,3 +211,14 @@ El índice de concentración no es el índice de expansión ni un índice de opo
 `/api/mapas/agregado` sigue sin posiciones de personas. `/api/mapas/calor` entrega centroides de una grilla de 0,01 grados sobre las filas aceptadas y un peso, sin identificador de socio. El corredor, las señales y el índice de expansión de la interfaz siguen siendo ejemplo.
 
 La trazabilidad de historias, rutas y pruebas está en [`docs/sprint-2.md`](sprint-2.md).
+
+## Sprint 3 y Sprint 4
+
+- Sprint 3: filtros del mapa de calor, leyenda e indicadores de la selección. La traza está en [sprint-3.md](sprint-3.md).
+- Sprint 4 (PR #16, sin fusionar): módulos `socios` y `avisos`, permiso `registros.crear`, ajuste de permisos por cuenta (`usuarios.permisos_ajuste`), cédula y correo del socio, y pestañas Total, Mora y Accesibilidad a crédito en `/mapa`. La traza está en [sprint-4.md](sprint-4.md).
+- La cédula de la ficha se valida con el dígito verificador ecuatoriano (módulo 10) en `backend/app/cedula.py`.
+- En cada arranque, la semilla añade al rol administrador los permisos del catálogo que le falten y pone `permisos_ajuste` en nulo solo en las cuentas administradoras. El cambio queda en auditoría.
+- Roles: `GET /api/roles`, `POST /api/roles` (crear), `PATCH /api/roles/{codigo}` (editar nombre y descripción, commit `74cdd83`), `POST /api/roles/{codigo}/eliminar` y `PUT /api/roles/{codigo}/permisos`. Exigen `permisos.editar` y el rol administrador.
+- HU-74 (PDGMC-90) está implementada en el PR #16 (commit `74cdd83`), con crear, editar y eliminar roles. Criterios por conciliar: `__________`. Sprint: `__________`.
+- HU-76 (PDGMC-92) está parcial en el PR #16. El commit `74cdd83` no toca las excepciones por cuenta. El PR ya traía el ajuste de permisos por cuenta (`usuarios.permisos_ajuste`, migración 0006; `PUT /api/usuarios/{cuenta_id}/permisos`), pero ese ajuste guarda la lista completa de permisos de la cuenta y sustituye a los del rol, sin distinguir suma y quita. No hay tabla `UsuarioPermiso` ni cálculo (permisos del rol ∪ añadidos) ∖ quitados, la auditoría usa `permisos.ajustar_cuenta` y la matriz sigue declarando `excepciones_por_cuenta: false`. Falta: `__________`.
+- Las migraciones llegan hasta `0007_socio_cedula_correo`.

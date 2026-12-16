@@ -26,3 +26,21 @@ Los PR #12 y #13 ya estaban fusionados en `main`. Esta rama sale de ese `main`.
 - El estado leída de un aviso se guarda en el navegador. La persistencia en el servidor es `__________`.
 - Los roles distintos de administrador no tenían `usuarios.*`, `roles.*` ni `permisos.*` en la semilla. El servidor igual responde 403 `rol_no_administrador` si esos permisos llegan por un ajuste.
 - Cada arranque añade al rol administrador los permisos de `PERMISOS_ADMINISTRADOR` que le falten y pone `permisos_ajuste` en NULL solo en esas cuentas. Otros roles conservan su ajuste. Prueba: `test_semilla_admin.py`.
+
+## Mejoras de interfaz del Sprint 4
+
+- **Fuentes: tabla de lotes importados.** Mejora de interfaz, sin historia propia en Jira (decisión de Oscar del 15/12/2026). Usa el listado existente `GET /api/importaciones`. Muestra identificador corto, fecha, estado con las etiquetas del servidor, filas válidas, observadas y rechazadas, y si el lote cuenta en el análisis, del más reciente al más antiguo. La tabla se abre y se cierra con la flecha de la tarjeta «Registros de socios», empieza cerrada y la flecha no aparece si no hay lotes o falta el permiso `importaciones.cargar`. «Ver detalle» lleva a `/importar?lote=…` y abre ese lote. Commits `4de76dc`, `a69c90d` y `6e64653`. Prueba: `Fuentes.test.tsx`.
+
+## Roles y permisos por cuenta
+
+| Historia | Jira | Estado | Qué hace | Prueba |
+| --- | --- | --- | --- | --- |
+| HU-74 | PDGMC-90 | Implementada en el PR #16 (commit `74cdd83`), con crear, editar y eliminar roles. Criterios por conciliar: `__________`. Sprint: `__________`. | `POST /api/roles` crea un rol. `PATCH /api/roles/{codigo}` cambia nombre (obligatorio, máximo 120) y descripción (opcional, máximo 500); rechaza un nombre repetido (409) y no cambia el código. `POST /api/roles/{codigo}/eliminar` elimina un rol pidiendo la contraseña del administrador. `PUT /api/roles/{codigo}/permisos` mantiene los permisos del rol. Las cuatro operaciones exigen `permisos.editar` y el rol administrador, y quedan en auditoría (`roles.crear`, `roles.editar`, `roles.eliminar`, `permisos.editar`). En Roles, la edición se hace en un formulario de la pantalla con botones ámbar. | `test_editar_rol.py`, `Roles.test.tsx`, `test_cuentas_y_roles.py` |
+| HU-76 | PDGMC-92 | Parcial en el PR #16. | El commit `74cdd83` no toca las excepciones por cuenta. El PR ya traía el ajuste de permisos por cuenta (`usuarios.permisos_ajuste`, migración 0006; `PUT /api/usuarios/{cuenta_id}/permisos`), pero ese ajuste guarda la lista completa de permisos de la cuenta y sustituye a los del rol, sin distinguir suma y quita. No hay tabla `UsuarioPermiso` ni cálculo (permisos del rol ∪ añadidos) ∖ quitados, la auditoría usa `permisos.ajustar_cuenta` y la matriz sigue declarando `excepciones_por_cuenta: false`. Falta: `__________`. | `test_gobierno_cuentas.py` |
+
+## Otros cambios del commit 74cdd83
+
+- Botones ámbar en Roles.
+- Componente `AvisoCerrable` para avisos que se pueden cerrar.
+- Se quitó el aviso P-09 de Usuarios.
+- La columna Actor de Auditoría se muestra en dos líneas.
