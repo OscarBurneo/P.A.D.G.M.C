@@ -461,6 +461,21 @@ select:focus-visible {
 .banda-ejemplo,
 .aviso,
 .nota { background: #fff6d8; color: #3d2e00; }
+.aviso-cerrable {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+.aviso-cerrable > div { flex: 1; min-width: 0; }
+.aviso-cerrable .aviso-cerrar {
+  flex: 0 0 auto;
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: var(--radio-boton);
+  background: transparent;
+  color: var(--navy);
+}
 .banda-ejemplo,
 .ejemplo-off { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
 .ok { background: var(--verde-suave); color: var(--verde); }
@@ -568,6 +583,13 @@ button.primario {
 }
 button[type="submit"]:hover,
 button.primario:hover { background: var(--navy-2); }
+button.boton-ambar,
+button.boton-ambar:hover:not(:disabled) {
+  background: var(--yellow);
+  color: var(--navy);
+  border: 1px solid var(--yellow);
+  border-radius: var(--radio-boton);
+}
 button:disabled { opacity: 0.55; cursor: not-allowed; }
 
 .summary-layout { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 18px; }
@@ -1439,13 +1461,19 @@ a.ranking-fila:hover { border-color: var(--blue-medium); }
   width: 100%;
   min-width: 0;
   padding: 12px;
-  border: 1px solid var(--line);
+  border: 1px solid var(--yellow);
+  border-radius: var(--radio-boton);
   background: white;
   color: var(--navy);
 }
 .lista-roles button span { color: var(--muted); font-weight: 500; font-size: 13px; overflow-wrap: anywhere; }
-.lista-roles button.activo { background: var(--navy); color: white; border-color: var(--navy); }
-.lista-roles button.activo span { color: #d6ebf5; }
+.lista-roles button.activo {
+  background: var(--yellow);
+  color: var(--navy);
+  border-color: var(--yellow);
+  box-shadow: inset 0 0 0 2px var(--navy);
+}
+.lista-roles button.activo span { color: var(--navy); }
 fieldset {
   margin: 0;
   border: 1px solid var(--line);
@@ -1509,6 +1537,9 @@ table { width: 100%; border-collapse: collapse; background: white; }
 th,
 td { text-align: left; padding: 0.7rem; border-bottom: 1px solid var(--line); vertical-align: top; }
 caption { text-align: left; font-weight: 800; color: var(--navy); padding: 0.4rem 0.2rem 0.7rem; }
+.actor-nombre,
+.actor-rol { display: block; overflow-wrap: anywhere; }
+.actor-rol { color: var(--muted); font-size: 0.75rem; }
 .entidad-id {
   display: block;
   margin-top: 2px;

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { api } from "../api";
+import { AvisoCerrable } from "../componentes/AvisoCerrable";
 import { Icono } from "../componentes/Icono";
 import { formatoEntero } from "../formato";
 
@@ -238,7 +239,9 @@ export function Importar() {
 
   return (
     <div className="import-layout">
-      <p className="aviso span-completo">{nota}</p>
+      <AvisoCerrable id="importar-historial" className="span-completo">
+        {nota}
+      </AvisoCerrable>
       {error ? <p className="error span-completo">{error}</p> : null}
       {aviso ? (
         <p className="ok span-completo" role="status">
@@ -302,6 +305,9 @@ export function Importar() {
           </div>
           <Icono nombre="candado" />
         </div>
+        <AvisoCerrable id="importar-mapeo">
+          {nota}
+        </AvisoCerrable>
         {(columnas.length ? columnas : []).map((columna) => (
           <label className="map-field" key={columna.campo}>
             <span>{columna.etiqueta}</span>

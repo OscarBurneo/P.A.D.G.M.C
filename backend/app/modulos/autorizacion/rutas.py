@@ -31,6 +31,12 @@ class AltaRol(BaseModel):
     permisos: list[str] = Field(default_factory=list)
 
 
+class EdicionRol(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+    nombre: str = Field(min_length=1, max_length=120)
+    descripcion: str = Field(default="", max_length=500)
+
+
 class BajaRol(BaseModel):
     model_config = ConfigDict(extra="forbid")
     contrasena: str = Field(min_length=1, max_length=200)
@@ -75,6 +81,16 @@ def editar_permisos(
     db: Session = Depends(obtener_db),
 ) -> dict:
     return servicio.reemplazar_permisos(db, actor, rol_codigo, datos.permisos)
+
+
+@router.patch("/api/roles/{rol_codigo}")
+def editar_rol(
+    rol_codigo: str,
+    datos: EdicionRol,
+    actor: Usuario = Depends(exige_administrador("permisos.editar")),
+    db: Session = Depends(obtener_db),
+) -> dict:
+    return servicio.editar_rol(db, actor, rol_codigo, datos.nombre, datos.descripcion)
 
 
 @router.post("/api/roles", status_code=201)

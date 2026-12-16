@@ -29,7 +29,6 @@ export function Usuarios() {
   const [params] = useSearchParams();
   const [cuentas, setCuentas] = useState<Cuenta[]>([]);
   const [roles, setRoles] = useState<Rol[]>([]);
-  const [aviso, setAviso] = useState("");
   const [error, setError] = useState("");
   const [errorModal, setErrorModal] = useState("");
   const [formulario, setFormulario] = useState(VACIO);
@@ -53,7 +52,6 @@ export function Usuarios() {
   async function cargar() {
     const listado = await api<Listado>("/api/usuarios");
     setCuentas(listado.cuentas);
-    setAviso("P-09: el diccionario de cuentas está pendiente de aprobación.");
     if (puede(cuenta, "roles.leer")) {
       const catalogo = await api<{ roles: Rol[] }>("/api/roles");
       setRoles(catalogo.roles);
@@ -290,7 +288,6 @@ export function Usuarios() {
           </button>
         </div>
       ) : null}
-      <p className="aviso">{aviso}</p>
       {error ? (
         <p className="error" role="alert">
           {error}

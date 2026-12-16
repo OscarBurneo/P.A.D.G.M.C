@@ -21,6 +21,7 @@ export function Roles() {
   const [mensaje, setMensaje] = useState("");
   const [error, setError] = useState("");
   const [creando, setCreando] = useState(false);
+  const [editando, setEditando] = useState(false);
   const [borrando, setBorrando] = useState(false);
   const [nuevo, setNuevo] = useState({ codigo: "", nombre: "", descripcion: "" });
   const [clave, setClave] = useState("");
@@ -48,8 +49,11 @@ export function Roles() {
   function elegir(codigo: string) {
     setSeleccion(codigo);
     setMarcados(roles.find((rol) => rol.codigo === codigo)?.permisos ?? []);
+    setEditando(false);
     setMensaje("");
   }
+
+  const rolActual = roles.find((rol) => rol.codigo === seleccion);
 
   function alternar(codigo: string) {
     setMarcados((actual) =>
@@ -81,7 +85,17 @@ export function Roles() {
       {error ? <p className="error" role="alert">{error}</p> : null}
       {mensaje ? <p className="ok">{mensaje}</p> : null}
       {esAdmin ? (
-        <button type="button" onClick={() => setCreando(true)}>Crear rol</button>
+        <button
+          type="button"
+          className="boton-ambar"
+          onClick={() => {
+            setNuevo({ codigo: "", nombre: "", descripcion: "" });
+            setCreando(true);
+            setEditando(false);
+          }}
+        >
+          Crear rol
+        </button>
       ) : null}
       {creando ? (
         <form
@@ -101,8 +115,51 @@ export function Roles() {
           <label>Código<input value={nuevo.codigo} onChange={(evento) => setNuevo({ ...nuevo, codigo: evento.target.value })} required /></label>
           <label>Nombre<input value={nuevo.nombre} onChange={(evento) => setNuevo({ ...nuevo, nombre: evento.target.value })} required /></label>
           <label>Descripción<input value={nuevo.descripcion} onChange={(evento) => setNuevo({ ...nuevo, descripcion: evento.target.value })} /></label>
-          <button type="submit">Guardar rol</button>
-          <button type="button" className="secundario" onClick={() => setCreando(false)}>Cancelar</button>
+          <button type="submit" className="boton-ambar">
+            Guardar rol
+          </button>
+          <button type="button" className="boton-ambar" onClick={() => setCreando(false)}>
+            Cancelar
+          </button>
+        </form>
+      ) : null}
+      {editando && rolActual ? (
+        <form
+          className="panel"
+          aria-label="Editar rol"
+          onSubmit={(evento) => {
+            evento.preventDefault();
+            setError("");
+            void api(`/api/roles/${rolActual.codigo}`, {
+              method: "PATCH",
+              body: JSON.stringify({ nombre: nuevo.nombre, descripcion: nuevo.descripcion }),
+            })
+              .then(() => {
+                setEditando(false);
+                setMensaje("Rol actualizado.");
+                return cargar();
+              })
+              .catch((causa: unknown) => setError(causa instanceof Error ? causa.message : "No se pudo editar el rol."));
+          }}
+        >
+          <h2>Editar rol</h2>
+          <label>
+            Nombre
+            <input value={nuevo.nombre} onChange={(evento) => setNuevo({ ...nuevo, nombre: evento.target.value })} required />
+          </label>
+          <label>
+            Descripción
+            <input
+              value={nuevo.descripcion}
+              onChange={(evento) => setNuevo({ ...nuevo, descripcion: evento.target.value })}
+            />
+          </label>
+          <button type="submit" className="boton-ambar">
+            Guardar cambios
+          </button>
+          <button type="button" className="boton-ambar" onClick={() => setEditando(false)}>
+            Cancelar
+          </button>
         </form>
       ) : null}
       <div className="dos-columnas">
@@ -135,11 +192,24 @@ export function Roles() {
               </span>
             </label>
           ))}
-          <button type="button" onClick={() => void guardar()}>
+          <button type="button" className="boton-ambar" onClick={() => void guardar()}>
             Guardar permisos
           </button>
+          {esAdmin && rolActual ? (
+            <button
+              type="button"
+              className="boton-ambar"
+              onClick={() => {
+                setNuevo({ codigo: rolActual.codigo, nombre: rolActual.nombre, descripcion: rolActual.descripcion });
+                setEditando(true);
+                setCreando(false);
+              }}
+            >
+              Editar
+            </button>
+          ) : null}
           {esAdmin && seleccion !== "administrador" ? (
-            <button type="button" className="secundario" onClick={() => setBorrando(true)}>
+            <button type="button" className="boton-ambar" onClick={() => setBorrando(true)}>
               Eliminar rol
             </button>
           ) : null}
@@ -163,7 +233,9 @@ export function Roles() {
               Contraseña
               <input type="password" value={clave} onChange={(evento) => setClave(evento.target.value)} required />
             </label>
-            <button type="submit">Confirmar eliminación</button>
+            <button type="submit" className="boton-ambar">
+              Confirmar eliminación
+            </button>
           </form>
         ) : null}
       </div>

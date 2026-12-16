@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { api } from "../api";
+import { AvisoCerrable } from "../componentes/AvisoCerrable";
 import { cantonesDe, DesplegableFiltro, type DominiosFiltro } from "../componentes/DesplegableFiltro";
 import { SelectorFecha } from "../componentes/SelectorFecha";
 import {
@@ -232,7 +233,9 @@ export function Dashboard() {
               </p>
             </article>
           </section>
-          <p className="nota-interaccion">Al hacer clic en una barra se filtra todo el dashboard.</p>
+          <AvisoCerrable id="resumen-barras" className="nota-interaccion">
+            Al hacer clic en una barra se filtra todo el dashboard.
+          </AvisoCerrable>
           <section className="panel panel-dashboard">
             <div className="panel-title compact">
               <div>

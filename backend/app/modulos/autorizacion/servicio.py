@@ -2,7 +2,7 @@
 
 import uuid
 
-from sqlalchemy import select, update
+from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session, selectinload
 
 from app.catalogo import (
@@ -210,6 +210,42 @@ def crear_rol(db: Session, actor: Usuario, codigo: str, nombre: str, descripcion
     )
     db.commit()
     return {"rol": _rol(rol)}
+
+
+def editar_rol(db: Session, actor: Usuario, codigo: str, nombre: str, descripcion: str) -> dict:
+    _solo_administrador(actor)
+    limpio = codigo.strip().casefold()
+    rol = db.scalar(select(Rol).options(selectinload(Rol.permisos)).where(Rol.codigo == limpio))
+    if rol is None:
+        raise ErrorAplicacion(404, "El rol no existe.", "rol_inexistente")
+    nombre_limpio = " ".join(nombre.split())
+    if not nombre_limpio:
+        raise ErrorAplicacion(422, "El nombre del rol no puede quedar vacío.", "nombre_vacio")
+    duplicado = db.scalar(select(Rol.id).where(func.lower(Rol.nombre) == nombre_limpio.casefold(), Rol.id != rol.id))
+    if duplicado is not None:
+        raise ErrorAplicacion(409, "Ya hay un rol con ese nombre.", "nombre_duplicado")
+    antes = {"nombre": rol.nombre, "descripcion": rol.descripcion}
+    despues = {"nombre": nombre_limpio, "descripcion": descripcion.strip()}
+    if antes == despues:
+        return {"rol": _rol(rol), "sin_cambios": True}
+    rol.nombre = nombre_limpio
+    rol.descripcion = despues["descripcion"]
+    registrar(
+        db,
+        actor_tipo="usuario",
+        actor_id=actor.id,
+        actor_etiqueta=actor.identificador,
+        operacion="roles.editar",
+        entidad_tipo="rol",
+        entidad_id=rol.codigo,
+        resultado="exito",
+        antes=antes,
+        despues=despues,
+        mensaje="Nombre y descripción del rol actualizados.",
+    )
+    db.commit()
+    db.refresh(rol)
+    return {"rol": _rol(rol), "sin_cambios": False}
 
 
 def eliminar_rol(db: Session, actor: Usuario, codigo: str, contrasena: str) -> None:

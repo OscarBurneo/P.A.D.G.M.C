@@ -1,5 +1,6 @@
 import { Fragment, useEffect, useState } from "react";
 import { api } from "../api";
+import { AvisoCerrable } from "../componentes/AvisoCerrable";
 
 type Evento = {
   id: string;
@@ -109,7 +110,9 @@ export function Auditoria() {
 
   return (
     <section className="hoja">
-      <p className="aviso">La aplicación no puede modificar ni borrar estos eventos. La retención sigue pendiente.</p>
+      <AvisoCerrable id="auditoria-retencion">
+        La aplicación no puede modificar ni borrar estos eventos. La retención sigue pendiente.
+      </AvisoCerrable>
       {error ? (
         <p className="error" role="alert">
           {error}
@@ -177,8 +180,8 @@ export function Auditoria() {
                 <tr>
                   <td>{new Date(evento.fecha).toLocaleString("es-EC")}</td>
                   <td>
-                    {evento.actor_etiqueta}
-                    <small>{evento.actor_tipo}</small>
+                    <span className="actor-nombre">{evento.actor_etiqueta}</span>
+                    <small className="actor-rol">{evento.actor_tipo}</small>
                   </td>
                   <td>{evento.operacion}</td>
                   <td>

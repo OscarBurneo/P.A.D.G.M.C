@@ -1,6 +1,6 @@
-import { render, screen } from "@testing-library/react";
+import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Auditoria } from "./Auditoria";
 
 const { api } = vi.hoisted(() => ({ api: vi.fn() }));
@@ -28,7 +28,12 @@ function evento(id: string, lote: string | null) {
 }
 
 describe("auditoría en pantalla", () => {
+  afterEach(() => {
+    cleanup();
+  });
+
   beforeEach(() => {
+    sessionStorage.clear();
     api.mockReset();
     api.mockImplementation((ruta: string) => {
       const consulta = new URL(ruta, "http://local").searchParams;
@@ -70,6 +75,12 @@ describe("auditoría en pantalla", () => {
       ],
     });
     render(<Auditoria />);
+    const actor = await screen.findAllByText("admin");
+    expect(actor[0]).toHaveClass("actor-nombre");
+    const tipo = screen.getAllByText("usuario")[0];
+    expect(tipo.tagName).toBe("SMALL");
+    expect(tipo).toHaveClass("actor-rol");
+    expect(screen.getAllByRole("button", { name: "Cerrar aviso" })).toHaveLength(1);
     expect(await screen.findByText("Sesión:")).toBeInTheDocument();
     const identificador = screen.getByText(sesion);
     expect(identificador.tagName).toBe("SMALL");
