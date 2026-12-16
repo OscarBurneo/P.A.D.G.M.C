@@ -146,6 +146,15 @@ def cerrar(db: Session, token: str | None) -> None:
     db.commit()
 
 
+def permisos_de(usuario: Usuario) -> set[str]:
+    """El ajuste por cuenta, si existe, sustituye al rol sin cambiarlo."""
+
+    ajuste = usuario.permisos_ajuste
+    if ajuste is None:
+        return {permiso.codigo for permiso in usuario.rol.permisos}
+    return {str(codigo) for codigo in ajuste}
+
+
 def a_publico(usuario: Usuario, *, incluir_permisos: bool) -> dict:
     datos: dict = {
         "id": usuario.id,
@@ -156,8 +165,9 @@ def a_publico(usuario: Usuario, *, incluir_permisos: bool) -> dict:
         "rol": {"codigo": usuario.rol.codigo, "nombre": usuario.rol.nombre},
         "creado_en": usuario.creado_en,
     }
+    datos["ajuste_permisos"] = usuario.permisos_ajuste
     if incluir_permisos:
-        datos["permisos"] = sorted(permiso.codigo for permiso in usuario.rol.permisos)
+        datos["permisos"] = sorted(permisos_de(usuario))
     return datos
 
 

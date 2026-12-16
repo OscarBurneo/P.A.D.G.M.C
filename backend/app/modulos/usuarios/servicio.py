@@ -10,16 +10,19 @@ from sqlalchemy.orm import Session, selectinload
 from app.errores import ErrorAplicacion
 from app.modelos import Rol, Sesion, Usuario
 from app.modulos.auditoria.servicio import registrar
-from app.modulos.auth.servicio import a_publico, ahora_utc
+from app.modulos.auth.servicio import a_publico, ahora_utc, permisos_de
+from app.modulos.autorizacion.servicio import _permisos_validos
 from app.parametros_plataforma import leer_entero
-from app.politica_cuentas import es_ultimo_administrador_activo, proteccion_activa
+from app.politica_cuentas import es_ultimo_administrador_activo
 from app.seguridad.contrasenas import generar_hash, validar_politica
 
 _IDENTIFICADOR = re.compile(r"^[a-z0-9._@-]{3,80}$")
 
 
 def listar(db: Session, texto: str | None, limite: int, offset: int) -> dict:
-    sentencia = select(Usuario).options(selectinload(Usuario.rol)).order_by(Usuario.identificador)
+    sentencia = (
+        select(Usuario).options(selectinload(Usuario.rol).selectinload(Rol.permisos)).order_by(Usuario.identificador)
+    )
     if texto:
         patron = f"%{texto.strip()}%"
         sentencia = sentencia.where(
@@ -33,7 +36,7 @@ def listar(db: Session, texto: str | None, limite: int, offset: int) -> dict:
     cuentas = db.scalars(sentencia.limit(limite).offset(offset)).all()
     return {
         "total": int(total or 0),
-        "cuentas": [a_publico(cuenta, incluir_permisos=False) for cuenta in cuentas],
+        "cuentas": [a_publico(cuenta, incluir_permisos=True) for cuenta in cuentas],
         "diccionario": {
             "estado_aprobacion": "pendiente_de_aprobacion",
             "pendiente": "P-09",
@@ -262,6 +265,186 @@ def editar(
     return a_publico(cuenta, incluir_permisos=False)
 
 
+def actualizar_ficha(
+    db: Session,
+    actor: Usuario,
+    cuenta_id: uuid.UUID,
+    *,
+    nombre: str,
+    identificador: str,
+    correo: str,
+    rol_codigo: str,
+    activo: bool,
+    permisos: list[str] | None,
+) -> dict:
+    actor_id, actor_etiqueta = actor.id, actor.identificador
+    cuenta = db.scalar(
+        select(Usuario).options(selectinload(Usuario.rol).selectinload(Rol.permisos)).where(Usuario.id == cuenta_id)
+    )
+    if cuenta is None:
+        raise ErrorAplicacion(404, "La cuenta no existe.", "cuenta_inexistente")
+    rol_destino = db.scalar(
+        select(Rol).options(selectinload(Rol.permisos)).where(Rol.codigo == rol_codigo.strip().casefold())
+    )
+    if rol_destino is None:
+        _fallo(
+            db,
+            actor_id,
+            actor_etiqueta,
+            "usuarios.actualizar",
+            "cuenta",
+            str(cuenta.id),
+            "rol_inexistente",
+            "El rol no está en el catálogo.",
+            estado=404,
+        )
+    if cuenta.rol.codigo == "administrador" and rol_destino.codigo != "administrador":
+        _fallo(
+            db,
+            actor_id,
+            actor_etiqueta,
+            "usuarios.actualizar",
+            "cuenta",
+            str(cuenta.id),
+            "rol_administrador_inmutable",
+            "Un usuario con rol administrador no puede cambiar de rol.",
+            estado=409,
+        )
+    if cuenta.rol.codigo == "administrador" and not activo and es_ultimo_administrador_activo(db, cuenta):
+        _fallo(
+            db,
+            actor_id,
+            actor_etiqueta,
+            "usuarios.actualizar",
+            "cuenta",
+            str(cuenta.id),
+            "ultima_cuenta_administradora",
+            "No se puede desactivar la última cuenta administradora activa.",
+            estado=409,
+        )
+    if cuenta.rol.codigo == "administrador":
+        if permisos is not None:
+            _fallo(
+                db,
+                actor_id,
+                actor_etiqueta,
+                "usuarios.actualizar",
+                "cuenta",
+                str(cuenta.id),
+                "permisos_irrevocables",
+                "Una cuenta administradora no admite un ajuste de permisos.",
+                estado=409,
+            )
+    ident = identificador.strip().casefold()
+    if not _IDENTIFICADOR.fullmatch(ident):
+        _fallo(
+            db,
+            actor_id,
+            actor_etiqueta,
+            "usuarios.actualizar",
+            "cuenta",
+            str(cuenta.id),
+            "identificador_invalido",
+            "El identificador solo admite letras minúsculas, números y . _ @ -.",
+        )
+    mail = correo.strip().casefold()
+    if db.scalar(select(Usuario.id).where(Usuario.identificador == ident, Usuario.id != cuenta.id)):
+        _fallo(
+            db,
+            actor_id,
+            actor_etiqueta,
+            "usuarios.actualizar",
+            "cuenta",
+            str(cuenta.id),
+            "identificador_duplicado",
+            "El identificador ya está en uso.",
+            estado=409,
+        )
+    if db.scalar(select(Usuario.id).where(Usuario.correo == mail, Usuario.id != cuenta.id)):
+        _fallo(
+            db,
+            actor_id,
+            actor_etiqueta,
+            "usuarios.actualizar",
+            "cuenta",
+            str(cuenta.id),
+            "correo_duplicado",
+            "El correo ya está en uso.",
+            estado=409,
+        )
+    previos = permisos_de(cuenta)
+    if cuenta.rol.codigo == "administrador":
+        cuenta.permisos_ajuste = None
+    antes = {
+        "nombre": cuenta.nombre,
+        "identificador": cuenta.identificador,
+        "correo": cuenta.correo,
+        "rol": cuenta.rol.codigo,
+        "activo": cuenta.activo,
+        "permisos": sorted(previos),
+    }
+    cuenta.nombre = " ".join(nombre.split())
+    cuenta.identificador = ident
+    cuenta.correo = mail
+    cuenta.rol_id = rol_destino.id
+    cuenta.rol = rol_destino
+    if not activo and cuenta.activo:
+        ahora = ahora_utc()
+        sesiones = db.scalars(select(Sesion).where(Sesion.usuario_id == cuenta.id, Sesion.revocada_en.is_(None))).all()
+        for sesion in sesiones:
+            sesion.revocada_en = ahora
+            sesion.motivo_revocacion = "cuenta_desactivada"
+    cuenta.activo = activo
+    if permisos is not None:
+        validos = _permisos_validos(db, permisos)
+        codigos = sorted(item.codigo for item in validos)
+        del_rol = {permiso.codigo for permiso in rol_destino.permisos}
+        cuenta.permisos_ajuste = None if set(codigos) == del_rol else codigos
+    actuales = permisos_de(cuenta)
+    despues = {
+        "nombre": cuenta.nombre,
+        "identificador": cuenta.identificador,
+        "correo": cuenta.correo,
+        "rol": cuenta.rol.codigo,
+        "activo": cuenta.activo,
+        "permisos": sorted(actuales),
+        "permisos_anadidos": sorted(actuales - previos),
+        "permisos_quitados": sorted(previos - actuales),
+    }
+    if antes == {clave: despues[clave] for clave in antes}:
+        return a_publico(cuenta, incluir_permisos=True)
+    cuenta.actualizado_en = ahora_utc()
+    registrar(
+        db,
+        actor_tipo="usuario",
+        actor_id=actor_id,
+        actor_etiqueta=actor_etiqueta,
+        operacion="usuarios.actualizar",
+        entidad_tipo="cuenta",
+        entidad_id=str(cuenta.id),
+        resultado="exito",
+        antes=antes,
+        despues=despues,
+        mensaje=f"{actor_etiqueta} actualizó la cuenta {cuenta.identificador}.",
+    )
+    try:
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        _fallo(
+            db,
+            actor_id,
+            actor_etiqueta,
+            "usuarios.actualizar",
+            "cuenta",
+            str(cuenta_id),
+            "duplicado",
+            "El identificador o el correo ya están en uso.",
+            estado=409,
+        )
+    return a_publico(cuenta, incluir_permisos=True)
+
+
 def desactivar(db: Session, actor: Usuario, cuenta_id: uuid.UUID) -> dict:
     actor_id, actor_etiqueta = actor.id, actor.identificador
     cuenta = _cuenta(db, cuenta_id)
@@ -277,7 +460,7 @@ def desactivar(db: Session, actor: Usuario, cuenta_id: uuid.UUID) -> dict:
             "La cuenta ya está desactivada.",
             estado=409,
         )
-    if proteccion_activa(db) and es_ultimo_administrador_activo(db, cuenta):
+    if cuenta.rol.codigo == "administrador" and es_ultimo_administrador_activo(db, cuenta):
         _fallo(
             db,
             actor_id,

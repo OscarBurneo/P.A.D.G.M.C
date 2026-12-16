@@ -125,6 +125,8 @@ def _ejecutar(permiso: str, rol: str, ctx) -> object:
         return cliente.get("/api/mapas/detalle")
     if permiso == "ubicaciones.consultar":
         return cliente.get("/api/ubicaciones")
+    if permiso == "registros.crear":
+        return cliente.get("/api/socios/recientes")
     if permiso == "parametros.leer":
         return cliente.get("/api/admin/parametros")
     if permiso == "parametros.editar":
@@ -160,6 +162,7 @@ EXITOS = {
     "mapas.ver_puntos": {200},
     "mapas.detalle": {200},
     "ubicaciones.consultar": {200},
+    "registros.crear": {200},
     "parametros.leer": {200},
     "parametros.editar": {200},
     "analitica.ejemplo": {200},

@@ -76,14 +76,34 @@ export function Mapa() {
   const [vigenteVista, setVigenteVista] = useState(false);
   const [error, setError] = useState("");
   const [errorDatos, setErrorDatos] = useState("");
+  const [ficha, setFicha] = useState<{ nombre: string; identificador_socio: string; provincia: string; canton: string; agencia: string; fecha: string } | null>(null);
+  const [lista, setLista] = useState<{ total: number; pagina: number; paginas: number; registros: { id: string; provincia: string; canton: string; agencia: string; fecha: string }[] } | null>(null);
   const [densidad, setDensidad] = useState(true);
   const [registros, setRegistros] = useState(true);
+  const [indicador, setIndicador] = useState<"total" | "mora" | "acceso">("total");
+  const [capaIndicador, setCapaIndicador] = useState<{
+    celdas: { longitud: number; latitud: number; peso: number }[];
+    leyenda: LeyendaCalorDatos;
+    regla: string;
+    sintetico: boolean;
+  } | null>(null);
   const [agencias, setAgencias] = useState(true);
   const claveParametros = params.toString();
   const filtros = useMemo(() => borradorDesdeParametros(params), [claveParametros, params]);
   const consultaDatos = useMemo(() => consultaApi(filtros), [filtros]);
   const foco = filtros.zonas.length === 1 ? filtros.zonas[0] : null;
   const busqueda = (params.get("q") ?? "").trim().toLocaleLowerCase("es");
+
+  useEffect(() => {
+    void api<NonNullable<typeof lista>>(`/api/ubicaciones/registros${consultaDatos ? `${consultaDatos}&` : "?"}limite=8`)
+      .then((respuesta) => setLista(Array.isArray(respuesta.registros) ? respuesta : null))
+      .catch(() => setLista(null));
+  }, [consultaDatos]);
+
+  async function abrirFicha(id: string) {
+    const respuesta = await api<NonNullable<typeof ficha>>(`/api/ubicaciones/${id}/detalle`);
+    setFicha(respuesta);
+  }
 
   useEffect(() => {
     void cargarTerritorio()
@@ -147,6 +167,34 @@ export function Mapa() {
     };
   }, [consultaDatos, vePuntos]);
 
+  useEffect(() => {
+    if (indicador === "total") {
+      setCapaIndicador(null);
+      return;
+    }
+    let vivo = true;
+    const separador = consultaDatos.includes("?") ? "&" : "?";
+    void api<NonNullable<typeof capaIndicador>>(
+      `/api/dashboard/mapa${consultaDatos}${separador}indicador=${indicador}`,
+    )
+      .then((respuesta) => {
+        if (vivo) {
+          setCapaIndicador(Array.isArray(respuesta.celdas) ? respuesta : null);
+        }
+      })
+      .catch(() => {
+        if (vivo) {
+          setCapaIndicador(null);
+        }
+      });
+    return () => {
+      vivo = false;
+    };
+  }, [consultaDatos, indicador]);
+
+  const sintetico = indicador !== "total";
+  const celdasMapa = sintetico ? (capaIndicador?.celdas ?? []) : celdas;
+  const leyendaMapa = sintetico ? (capaIndicador?.leyenda ?? leyenda) : leyenda;
   const capas = useMemo<CapasMapa>(
     () => ({ densidad, registros: vePuntos && registros, agencias }),
     [agencias, densidad, registros, vePuntos],
@@ -361,15 +409,38 @@ export function Mapa() {
       </aside>
 
       <div className="atlas-map">
+        <div className="pestanas" role="tablist" aria-label="Indicador del mapa">
+          {(
+            [
+              ["total", "Total"],
+              ["mora", "Mora"],
+              ["acceso", "Accesibilidad a crédito"],
+            ] as const
+          ).map(([codigo, etiqueta]) => (
+            <button
+              key={codigo}
+              type="button"
+              role="tab"
+              aria-selected={indicador === codigo}
+              onClick={() => setIndicador(codigo)}
+            >
+              {etiqueta}
+            </button>
+          ))}
+        </div>
+        {sintetico ? (
+          <p className="aviso">Regla: no configurado. El calor es sintético y se muestra como ejemplo, a partir de los registros aceptados.</p>
+        ) : null}
         <MapaEcuador
           modo="calor"
           capas={capas}
           ejemplo={vistaEjemplo}
-          celdas={celdas}
+          celdas={celdasMapa}
           puntos={puntos}
           provincia={elegida?.es_galapagos ? null : foco}
           mostrarAviso={false}
           onProvincia={(codigo) => elegir(codigo)}
+          onDetalle={(id) => void abrirFicha(id)}
         />
         <div className="map-readout">
           <span>Zona en foco</span>
@@ -437,7 +508,7 @@ export function Mapa() {
         <p>
           <span className="muestra seleccion" /> Provincia seleccionada
         </p>
-        <LeyendaCalor leyenda={leyenda} zonasEnCero={resumen?.zonas_en_cero ?? []} ejemplo={vistaEjemplo} />
+        <LeyendaCalor leyenda={leyendaMapa} zonasEnCero={resumen?.zonas_en_cero ?? []} ejemplo={vistaEjemplo || sintetico} />
       </div>
       {territorio ? (
         <p className="nota span-leyenda">
@@ -446,6 +517,32 @@ export function Mapa() {
       ) : (
         <p className="estado span-leyenda">Cargando los límites provinciales…</p>
       )}
+      {lista ? (
+        <section className="panel span-completo" aria-label="Registros disponibles">
+          <h2>Registros disponibles</h2>
+          <p>{lista.total} en la selección. Esta lista no muestra nombre ni identificador.</p>
+          <table>
+            <tbody>
+              {lista.registros.map((fila) => (
+                <tr key={fila.id}>
+                  <td>{fila.provincia}</td>
+                  <td>{fila.canton}</td>
+                  <td>{fila.agencia}</td>
+                  <td>{fila.fecha}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </section>
+      ) : null}
+      {ficha ? (
+        <section className="panel span-completo" aria-label="Ficha del registro">
+          <h2>Ficha autorizada</h2>
+          <p>{ficha.nombre} · {ficha.identificador_socio}</p>
+          <p>{ficha.provincia}, {ficha.canton} · {ficha.agencia} · {ficha.fecha}</p>
+          <button type="button" onClick={() => setFicha(null)}>Cerrar ficha</button>
+        </section>
+      ) : null}
     </div>
   );
 }

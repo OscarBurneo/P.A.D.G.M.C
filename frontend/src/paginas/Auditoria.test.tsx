@@ -1,6 +1,6 @@
-import { render, screen } from "@testing-library/react";
+import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Auditoria } from "./Auditoria";
 
 const { api } = vi.hoisted(() => ({ api: vi.fn() }));
@@ -28,7 +28,12 @@ function evento(id: string, lote: string | null) {
 }
 
 describe("auditoría en pantalla", () => {
+  afterEach(() => {
+    cleanup();
+  });
+
   beforeEach(() => {
+    sessionStorage.clear();
     api.mockReset();
     api.mockImplementation((ruta: string) => {
       const consulta = new URL(ruta, "http://local").searchParams;
@@ -55,5 +60,35 @@ describe("auditoría en pantalla", () => {
     const rutas = api.mock.calls.map((llamada) => String(llamada[0]));
     expect(rutas.some((ruta) => ruta.includes("offset=20"))).toBe(true);
     expect(rutas.some((ruta) => ruta.includes("lote=abc-lote"))).toBe(true);
+  });
+
+  it("separa la etiqueta de la entidad y el identificador", async () => {
+    const sesion = "3f2a1111-2222-3333-4444-555555555555";
+    api.mockResolvedValue({
+      total: 3,
+      limite: 20,
+      offset: 0,
+      eventos: [
+        { ...evento("s1", sesion), entidad_tipo: "sesion" },
+        { ...evento("c1", "cuenta-admin"), entidad_tipo: "cuenta" },
+        { ...evento("u1", null), entidad_tipo: "widget" },
+      ],
+    });
+    render(<Auditoria />);
+    const actor = await screen.findAllByText("admin");
+    expect(actor[0]).toHaveClass("actor-nombre");
+    const tipo = screen.getAllByText("usuario")[0];
+    expect(tipo.tagName).toBe("SMALL");
+    expect(tipo).toHaveClass("actor-rol");
+    expect(screen.getAllByRole("button", { name: "Cerrar aviso" })).toHaveLength(1);
+    expect(await screen.findByText("Sesión:")).toBeInTheDocument();
+    const identificador = screen.getByText(sesion);
+    expect(identificador.tagName).toBe("SMALL");
+    expect(identificador).toHaveClass("entidad-id");
+    expect(screen.getByText("Cuenta:")).toBeInTheDocument();
+    expect(screen.getByText("cuenta-admin")).toHaveClass("entidad-id");
+    expect(screen.getByText("widget")).toBeInTheDocument();
+    expect(screen.queryByText("widget:")).not.toBeInTheDocument();
+    expect(screen.queryByText(`sesion${sesion}`)).not.toBeInTheDocument();
   });
 });

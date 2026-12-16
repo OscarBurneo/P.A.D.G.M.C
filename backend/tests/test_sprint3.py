@@ -247,7 +247,7 @@ def test_puntos_individuales_respetan_el_filtro_y_omiten_datos_personales(admin:
     assert "luis quito" not in texto
     assert "soc-p" not in texto
     for punto in cuerpo["puntos"]:
-        assert set(punto) == {"longitud", "latitud", "provincia", "canton", "agencia", "fecha"}
+        assert set(punto) == {"id", "longitud", "latitud", "provincia", "canton", "agencia", "fecha"}
     loja = admin.get("/api/mapas/puntos", params={"zona": "loja"})
     assert loja.status_code == 200, loja.text
     assert loja.json()["total_registros"] == 2

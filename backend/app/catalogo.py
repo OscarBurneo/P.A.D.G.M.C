@@ -46,6 +46,12 @@ PERMISOS: tuple[tuple[str, str, str, str], ...] = (
         "ubicaciones",
         "Consulta el agregado geográfico sin coordenadas individuales.",
     ),
+    (
+        "registros.crear",
+        "Registrar un potencial socio",
+        "socios",
+        "Crea y elimina un potencial socio desde la ficha, con las reglas del contrato de columnas.",
+    ),
     ("parametros.leer", "Consultar parámetros", "admin", "Consulta parámetros de negocio, nunca secretos."),
     ("parametros.editar", "Modificar parámetros", "admin", "Modifica parámetros dentro del catálogo propuesto."),
     ("analitica.ejemplo", "Ejecutar proceso de ejemplo", "analitica", "Ejecuta el proceso analítico de demostración."),

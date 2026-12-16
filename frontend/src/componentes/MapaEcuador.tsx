@@ -17,8 +17,11 @@ function estiloZoom(paradas: ReadonlyArray<readonly [number, number]>) {
 }
 import { cargarTerritorio, type Caja, type Territorio } from "../cobertura";
 import { CANTONES_EJEMPLO } from "../datos/ejemplo";
+import { circuloPrecision, mensajeGeolocalizacion, type LecturaUbicacion } from "../geolocalizacion";
+import { ESTILO_MARCADOR_SOCIO } from "../marcador-socio";
 
 export type PuntoRegistro = {
+  id?: string;
   longitud: number;
   latitud: number;
   provincia: string;
@@ -97,6 +100,13 @@ export function MapaEcuador({
   puntos = [],
   provincia,
   onProvincia,
+  onDetalle,
+  onMarcar,
+  mostrarGeolocalizacion = false,
+  ubicacionUsuario = null,
+  marcadorSocio = null,
+  onUbicacion,
+  onErrorUbicacion,
   mostrarAviso = true,
 }: {
   compacto?: boolean;
@@ -107,6 +117,13 @@ export function MapaEcuador({
   puntos?: PuntoRegistro[];
   provincia: string | null;
   onProvincia?: (codigo: string) => void;
+  onDetalle?: (id: string) => void;
+  onMarcar?: (longitud: number, latitud: number) => void;
+  mostrarGeolocalizacion?: boolean;
+  ubicacionUsuario?: LecturaUbicacion | null;
+  marcadorSocio?: { longitud: number; latitud: number } | null;
+  onUbicacion?: (lectura: LecturaUbicacion) => void;
+  onErrorUbicacion?: (mensaje: string) => void;
   mostrarAviso?: boolean;
 }) {
   const contenedor = useRef<HTMLDivElement>(null);
@@ -115,6 +132,11 @@ export function MapaEcuador({
   const listo = useRef(false);
   const encuadrePrevio = useRef("");
   const onProvinciaRef = useRef(onProvincia);
+  const onDetalleRef = useRef(onDetalle);
+  const onMarcarRef = useRef(onMarcar);
+  const onUbicacionRef = useRef(onUbicacion);
+  const onErrorUbicacionRef = useRef(onErrorUbicacion);
+  const mostrarGeoRef = useRef(mostrarGeolocalizacion);
   const [territorio, setTerritorio] = useState<Territorio | null>(null);
   const [error, setError] = useState("");
   const [mapaBaseVisible, setMapaBaseVisible] = useState(false);
@@ -122,6 +144,11 @@ export function MapaEcuador({
   const registros = capas ? capas.registros : modo === "puntos";
   const agencias = capas?.agencias ?? true;
   onProvinciaRef.current = onProvincia;
+  onDetalleRef.current = onDetalle;
+  onMarcarRef.current = onMarcar;
+  onUbicacionRef.current = onUbicacion;
+  onErrorUbicacionRef.current = onErrorUbicacion;
+  mostrarGeoRef.current = mostrarGeolocalizacion;
 
   useEffect(() => {
     void cargarTerritorio()
@@ -227,6 +254,56 @@ export function MapaEcuador({
         },
       });
       mapa.addSource("muestras", { type: "geojson", data: VACIO });
+      mapa.addSource("usuario", { type: "geojson", data: VACIO });
+      mapa.addLayer({
+        id: "usuario-precision",
+        type: "fill",
+        source: "usuario",
+        filter: ["==", ["geometry-type"], "Polygon"],
+        paint: { "fill-color": "#1D6FBF", "fill-opacity": 0.18 },
+      });
+      mapa.addLayer({
+        id: "usuario-punto",
+        type: "circle",
+        source: "usuario",
+        filter: ["==", ["geometry-type"], "Point"],
+        paint: {
+          "circle-radius": 12,
+          "circle-color": "#1D6FBF",
+          "circle-stroke-width": 3,
+          "circle-stroke-color": "#ffffff",
+        },
+      });
+      if (mostrarGeoRef.current) {
+        const control = new maplibregl.GeolocateControl({
+          positionOptions: { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 },
+          trackUserLocation: false,
+          showAccuracyCircle: false,
+          showUserLocation: false,
+          fitBoundsOptions: { maxZoom: 12 },
+        });
+        control.on("geolocate", (evento) => {
+          const coords = (evento as GeolocationPosition).coords;
+          if (!coords) {
+            return;
+          }
+          onUbicacionRef.current?.({
+            longitud: coords.longitude,
+            latitud: coords.latitude,
+            precision: Number.isFinite(coords.accuracy) ? coords.accuracy : null,
+          });
+        });
+        control.on("error", (evento) => {
+          const codigo =
+            (evento as { code?: number }).code ?? (evento as { error?: { code?: number } }).error?.code ?? null;
+          const texto = mensajeGeolocalizacion(codigo, {
+            seguro: window.isSecureContext,
+            disponible: Boolean(navigator.geolocation),
+          });
+          onErrorUbicacionRef.current?.(texto ?? "No se pudo obtener la ubicación. Puede marcar el punto en el mapa.");
+        });
+        mapa.addControl(control, "top-left");
+      }
       mapa.addLayer({
         id: "calor",
         type: "heatmap",
@@ -268,6 +345,13 @@ export function MapaEcuador({
           "circle-stroke-opacity": estiloZoom(PARADAS_OPACIDAD_PUNTO),
         },
       });
+      mapa.addSource("marcador-socio", { type: "geojson", data: VACIO });
+      mapa.addLayer({
+        id: "marcador-socio",
+        type: "circle",
+        source: "marcador-socio",
+        paint: ESTILO_MARCADOR_SOCIO,
+      });
       mapa.on("click", "puntos", (evento) => {
         const lineas = fichaPunto(evento.features?.[0]?.properties as Record<string, unknown> | undefined);
         if (!lineas.length || !evento.lngLat) {
@@ -278,6 +362,14 @@ export function MapaEcuador({
           const fila = document.createElement("div");
           fila.textContent = linea;
           nodo.append(fila);
+        }
+        const fichaId = String(evento.features?.[0]?.properties?.id ?? "");
+        if (fichaId && onDetalleRef.current) {
+          const boton = document.createElement("button");
+          boton.type = "button";
+          boton.textContent = "Ver ficha";
+          boton.addEventListener("click", () => onDetalleRef.current?.(fichaId));
+          nodo.append(boton);
         }
         new maplibregl.Popup({ closeButton: true, offset: 10 }).setLngLat(evento.lngLat).setDOMContent(nodo).addTo(mapa);
       });
@@ -298,6 +390,11 @@ export function MapaEcuador({
           "circle-stroke-width": 2,
           "circle-stroke-color": "#003B68",
         },
+      });
+      mapa.on("click", (evento) => {
+        if (onMarcarRef.current && evento.lngLat) {
+          onMarcarRef.current(evento.lngLat.lng, evento.lngLat.lat);
+        }
       });
       mapa.on("click", "relleno", (evento) => {
         const codigo = evento.features?.[0]?.properties?.codigo;
@@ -396,6 +493,7 @@ export function MapaEcuador({
         features: puntos.map((punto) => ({
           type: "Feature",
           properties: {
+            id: punto.id ?? "",
             provincia: punto.provincia,
             canton: punto.canton,
             agencia: punto.agencia,
@@ -405,6 +503,49 @@ export function MapaEcuador({
         })),
       };
       (mapa.getSource("registros") as maplibregl.GeoJSONSource | undefined)?.setData(registrosReales);
+      const anillo = ubicacionUsuario
+        ? circuloPrecision(ubicacionUsuario.longitud, ubicacionUsuario.latitud, ubicacionUsuario.precision)
+        : null;
+      const usuario: FeatureCollection = {
+        type: "FeatureCollection",
+        features: [
+          ...(anillo
+            ? [
+                {
+                  type: "Feature" as const,
+                  properties: {},
+                  geometry: { type: "Polygon" as const, coordinates: [anillo] },
+                },
+              ]
+            : []),
+          ...(ubicacionUsuario
+            ? [
+                {
+                  type: "Feature" as const,
+                  properties: {},
+                  geometry: {
+                    type: "Point" as const,
+                    coordinates: [ubicacionUsuario.longitud, ubicacionUsuario.latitud],
+                  },
+                },
+              ]
+            : []),
+        ],
+      };
+      (mapa.getSource("usuario") as maplibregl.GeoJSONSource | undefined)?.setData(usuario);
+      const socio: FeatureCollection = {
+        type: "FeatureCollection",
+        features: marcadorSocio
+          ? [
+              {
+                type: "Feature",
+                properties: {},
+                geometry: { type: "Point", coordinates: [marcadorSocio.longitud, marcadorSocio.latitud] },
+              },
+            ]
+          : [],
+      };
+      (mapa.getSource("marcador-socio") as maplibregl.GeoJSONSource | undefined)?.setData(socio);
       mapa.setLayoutProperty("calor", "visibility", densidad && (reales || ejemplo) ? "visible" : "none");
       mapa.setLayoutProperty("puntos", "visibility", registros && puntos.length > 0 ? "visible" : "none");
       mapa.setLayoutProperty("circulos", "visibility", !reales && ejemplo && registros ? "visible" : "none");
@@ -435,7 +576,7 @@ export function MapaEcuador({
     return () => {
       mapa.off("load", intentar);
     };
-  }, [territorio, ejemplo, celdas, puntos, provincia, densidad, registros, agencias]);
+  }, [territorio, ejemplo, celdas, puntos, provincia, densidad, registros, agencias, ubicacionUsuario, marcadorSocio]);
 
   useEffect(() => {
     if (!recuadro.current || !territorio?.recuadro_galapagos) {

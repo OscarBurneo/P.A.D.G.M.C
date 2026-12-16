@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { api } from "../api";
+import { AvisoCerrable } from "../componentes/AvisoCerrable";
 import { invalidarTerritorio, type ProvinciaTerritorio } from "../cobertura";
 
 type Parametro = {
@@ -59,7 +60,9 @@ export function Parametros() {
 
   return (
     <section className="hoja">
-      <p className="aviso">Valores propuestos (P-09). No hay secretos de despliegue en esta pantalla.</p>
+      <AvisoCerrable id="configuracion-propuesta">
+        Valores propuestos (P-09). No hay secretos de despliegue en esta pantalla.
+      </AvisoCerrable>
       {error ? <p className="error" role="alert">{error}</p> : null}
       {mensaje ? <p className="ok">{mensaje}</p> : null}
       <ul className="parametros">

@@ -5,7 +5,7 @@ from datetime import date
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
-from app.modulos.analitica.indice import CONDICION_ACEPTADA, version_de_datos
+from app.modulos.analitica.indice import CONDICION_VIGENTE, version_de_datos
 from app.modulos.dashboard.formulas import (
     abreviatura_mes,
     etiqueta_mes,
@@ -110,9 +110,8 @@ def _agrupar(db: Session, seleccion: Seleccion) -> list[tuple[str | None, str, s
                 btrim(coalesce(u.atributos_socio->>'agencia', '')) AS agencia,
                 count(*) AS registros
             FROM ubicaciones u
-            JOIN lotes_importacion l ON l.id = u.lote_id
-            WHERE l.estado = 'completado'
-              AND {CONDICION_ACEPTADA}{extra}
+            LEFT JOIN lotes_importacion l ON l.id = u.lote_id
+            WHERE {CONDICION_VIGENTE}{extra}
             GROUP BY 1, 2, 3
             """
         ),

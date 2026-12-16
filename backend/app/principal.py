@@ -1,5 +1,6 @@
 """Aplicación FastAPI del monolito modular."""
 
+import time
 import uuid
 from contextlib import asynccontextmanager
 
@@ -19,11 +20,13 @@ from app.modulos.auditoria.servicio import registrar
 from app.modulos.auth.rutas import router as router_auth
 from app.modulos.auth.servicio import resolver_sesion
 from app.modulos.autorizacion.rutas import router as router_autorizacion
+from app.modulos.avisos.rutas import router as router_avisos
 from app.modulos.cobertura.rutas import router as router_cobertura
 from app.modulos.dashboard.rutas import router as router_dashboard
 from app.modulos.importaciones.rutas import router as router_importaciones
 from app.modulos.mapas.rutas import router as router_mapas
 from app.modulos.salud.rutas import router as router_salud
+from app.modulos.socios.rutas import router as router_socios
 from app.modulos.ubicaciones.rutas import router as router_ubicaciones
 from app.modulos.usuarios.rutas import router as router_usuarios
 from app.modulos.validacion.rutas import router as router_validacion
@@ -70,8 +73,11 @@ async def correlacion(request: Request, call_next):
     except ValueError:
         valor = str(uuid.uuid4())
     fijar_correlacion(valor)
+    inicio = time.perf_counter()
     respuesta = await call_next(request)
+    duracion = (time.perf_counter() - inicio) * 1000
     respuesta.headers["X-Correlacion-Id"] = valor
+    respuesta.headers["Server-Timing"] = f"app;dur={duracion:.1f}"
     return respuesta
 
 
@@ -138,6 +144,7 @@ def raiz() -> dict:
 
 
 app.include_router(router_salud)
+app.include_router(router_socios)
 app.include_router(router_auth)
 app.include_router(router_usuarios)
 app.include_router(router_autorizacion)
@@ -146,6 +153,7 @@ app.include_router(router_mapas)
 app.include_router(router_dashboard)
 app.include_router(router_cobertura)
 app.include_router(router_ubicaciones)
+app.include_router(router_avisos)
 app.include_router(router_importaciones)
 app.include_router(router_validacion)
 app.include_router(router_analitica)

@@ -319,8 +319,8 @@ def _dominios(db: Session) -> dict:
                 u.atributos_socio->>'agencia' AS agencia,
                 u.atributos_socio->>'fecha' AS fecha
             FROM ubicaciones u
-            JOIN lotes_importacion l ON l.id = u.lote_id
-            WHERE l.estado = 'completado'
+            LEFT JOIN lotes_importacion l ON l.id = u.lote_id
+            WHERE (l.estado = 'completado' OR u.lote_id IS NULL)
               AND COALESCE(u.atributos_socio->>'clasificacion', 'aceptada') = 'aceptada'
             """
         )

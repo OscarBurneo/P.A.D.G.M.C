@@ -39,6 +39,12 @@ const ROLES = [
   { codigo: "usuario", nombre: "Usuario registrado", descripcion: "Consulta" },
 ];
 
+const PERMISOS = [
+  { codigo: "sesion.cerrar", nombre: "Cerrar sesión" },
+  { codigo: "mapas.ver", nombre: "Ver mapa" },
+  { codigo: "usuarios.leer", nombre: "Leer usuarios" },
+];
+
 const admin: Cuenta = {
   id: "1",
   identificador: "admin",
@@ -54,6 +60,12 @@ let altaPendiente: Promise<unknown> | null = null;
 function responder(ruta: string, init?: RequestInit) {
   if (ruta === "/api/roles") {
     return { roles: ROLES };
+  }
+  if (ruta === "/api/permisos") {
+    return { permisos: PERMISOS };
+  }
+  if (ruta.includes("/ficha") && init?.method === "PUT") {
+    return {};
   }
   if (ruta === "/api/usuarios" && init?.method === "POST") {
     if (altaPendiente) {
@@ -78,6 +90,9 @@ function responder(ruta: string, init?: RequestInit) {
   }
   if (ruta === "/api/usuarios") {
     return { cuentas };
+  }
+  if (ruta.endsWith("/permisos") && init?.method === "PUT") {
+    return {};
   }
   throw new Error(`Ruta no simulada: ${ruta}`);
 }
@@ -223,5 +238,47 @@ describe("alta de cuentas", () => {
     liberar({ id: "3" });
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
     expect(screen.getByRole("status")).toHaveTextContent("Usuario creado:");
+  });
+
+  it("edita la cuenta en un modal y deja bloqueados el rol, los permisos y la baja del administrador", async () => {
+    const user = userEvent.setup();
+    cuentas = [
+      { ...admin, permisos: ["sesion.cerrar", "usuarios.leer"] },
+      {
+        id: "2",
+        identificador: "visor",
+        nombre: "Visor",
+        correo: "visor@example.com",
+        activo: true,
+        rol: ROLES[1],
+        permisos: ["sesion.cerrar", "mapas.ver"],
+      },
+    ];
+    pintar();
+    await screen.findByText("visor@example.com");
+    const tarjeta = screen.getByText("admin@padgmc.example").closest("article") as HTMLElement;
+    expect(within(tarjeta).queryByRole("combobox")).not.toBeInTheDocument();
+    expect(tarjeta.querySelector(".role-tag")).toHaveTextContent("Administrador");
+    expect(screen.getByRole("switch", { name: /Desactivar la cuenta de Administrador/ })).toBeDisabled();
+
+    await user.click(screen.getByRole("button", { name: "Editar Administrador" }));
+    const dialogo = screen.getByRole("dialog", { name: "Editar cuenta" });
+    expect(within(dialogo).getByRole("combobox", { name: "Rol" })).toBeDisabled();
+    expect(within(dialogo).getByRole("checkbox", { name: "Cerrar sesión" })).toBeDisabled();
+    expect(within(dialogo).getByRole("checkbox", { name: "Cerrar sesión" })).toBeChecked();
+    expect(within(dialogo).getByRole("checkbox", { name: "Cuenta activa" })).toBeDisabled();
+    await user.click(within(dialogo).getByRole("button", { name: "Cerrar" }));
+
+    await user.click(screen.getByRole("button", { name: "Editar Visor" }));
+    const visor = screen.getByRole("dialog", { name: "Editar cuenta" });
+    expect(within(visor).getByRole("combobox", { name: "Rol" })).toBeEnabled();
+    const verMapa = within(visor).getByRole("checkbox", { name: "Ver mapa" });
+    expect(verMapa).toBeChecked();
+    await user.click(verMapa);
+    await user.click(within(visor).getByRole("button", { name: "Guardar cambios" }));
+    const envio = api.mock.calls.find((llamada) => String(llamada[0]).endsWith("/ficha"));
+    expect(envio?.[1]).toMatchObject({ method: "PUT" });
+    expect(JSON.parse(String(envio?.[1].body)).permisos).toEqual(["sesion.cerrar"]);
+    expect(JSON.parse(String(envio?.[1].body)).nombre).toBe("Visor");
   });
 });
