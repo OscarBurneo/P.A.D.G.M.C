@@ -223,7 +223,7 @@ select:focus-visible {
 .periodos-rapidos button:hover:not(:disabled) {
   background: var(--yellow);
   color: var(--navy);
-  box-shadow: inset 0 0 0 1px var(--navy);
+  box-shadow: inset 0 0 0 4px var(--navy);
 }
 .periodos-rapidos button[aria-pressed="true"],
 .periodos-rapidos button[aria-pressed="true"]:hover {
@@ -1461,7 +1461,7 @@ a.ranking-fila:hover { border-color: var(--blue-medium); }
   width: 100%;
   min-width: 0;
   padding: 12px;
-  border: 1px solid var(--yellow);
+  border: 1px solid var(--);
   border-radius: var(--radio-boton);
   background: white;
   color: var(--navy);
@@ -1470,8 +1470,7 @@ a.ranking-fila:hover { border-color: var(--blue-medium); }
 .lista-roles button.activo {
   background: var(--yellow);
   color: var(--navy);
-  border-color: var(--yellow);
-  box-shadow: inset 0 0 0 2px var(--navy);
+  border-color: var(--);
 }
 .lista-roles button.activo span { color: var(--navy); }
 fieldset {

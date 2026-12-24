@@ -43,7 +43,7 @@ export const CAPITULOS: Capitulo[] = [
   },
   {
     a: "/registro-socio",
-    n: "07",
+    n: "03",
     texto: "Registrar socio",
     titulo: "Registro de potenciales socios",
     nota: "Ficha de un potencial socio, con la ubicación marcada en el mapa.",
@@ -52,7 +52,7 @@ export const CAPITULOS: Capitulo[] = [
   },
   {
     a: "/oportunidades",
-    n: "03",
+    n: "04",
     texto: "Oportunidades",
     titulo: "Escalera de prioridad",
     nota: "Zonas ordenadas por potencial, crecimiento y capacidad de captación.",
@@ -61,7 +61,7 @@ export const CAPITULOS: Capitulo[] = [
   },
   {
     a: "/importar",
-    n: "04",
+    n: "05",
     texto: "Importar datos",
     titulo: "Laboratorio CSV",
     nota: "Inspecciona columnas, detecta inconsistencias y prepara lotes para análisis.",
@@ -70,7 +70,7 @@ export const CAPITULOS: Capitulo[] = [
   },
   {
     a: "/fuentes",
-    n: "05",
+    n: "06",
     texto: "Fuentes de datos",
     titulo: "Trazabilidad",
     nota: "Origen, calidad y transformación de cada conjunto de información.",
@@ -79,7 +79,7 @@ export const CAPITULOS: Capitulo[] = [
   },
   {
     a: "/usuarios",
-    n: "06",
+    n: "07",
     texto: "Usuarios y roles",
     titulo: "Usuarios y roles",
     nota: "Cuentas, roles y permisos en una sola pantalla. Los permisos siguen siendo por rol.",

@@ -232,15 +232,7 @@ export function Disposicion({ children }: { children: ReactNode }) {
               : "Sin coordenadas de foco"}
           </p>
           {["/", "/mapa", "/oportunidades"].includes(ubicacion.pathname) ? (
-            ejemplo.activo ? (
-              <div className="banda-ejemplo" role="status">
-                <strong>Vista de ejemplo.</strong>
-                <span>Las cifras marcadas no son registros de la cooperativa.</span>
-                <button type="button" className="secundario" onClick={() => ejemplo.cambiar(false)}>
-                  Ver solo datos reales
-                </button>
-              </div>
-            ) : null
+            ejemplo.activo ? null : null
           ) : null}
           {children}
         </section>

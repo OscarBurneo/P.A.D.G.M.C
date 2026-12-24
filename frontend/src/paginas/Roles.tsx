@@ -20,7 +20,6 @@ export function Roles() {
   const { cuenta, recargar } = useSesion();
   const [roles, setRoles] = useState<Rol[]>([]);
   const [permisos, setPermisos] = useState<Permiso[]>([]);
-  const [version, setVersion] = useState("");
   const [seleccion, setSeleccion] = useState("usuario");
   const [marcados, setMarcados] = useState<string[]>([]);
   const [mensaje, setMensaje] = useState("");
@@ -44,7 +43,6 @@ export function Roles() {
       api<{ permisos: Permiso[] }>("/api/permisos"),
     ]);
     setRoles(catalogoRoles.roles);
-    setVersion(catalogoRoles.matriz?.version ?? "");
     setPermisos(catalogoPermisos.permisos);
     const rol = catalogoRoles.roles.find((item) => item.codigo === seleccion) ?? catalogoRoles.roles[0];
     if (rol) {
@@ -193,9 +191,6 @@ export function Roles() {
 
   return (
     <section className="hoja">
-      <p className="aviso">
-        Matriz {version || "sin versión"}. Propuesta por rol, sin excepciones por cuenta. Estado: pendiente de aprobación (P-02, P-09).
-      </p>
       {error ? <p className="error" role="alert">{error}</p> : null}
       {mensaje ? <p className="ok">{mensaje}</p> : null}
       {esAdmin ? (
