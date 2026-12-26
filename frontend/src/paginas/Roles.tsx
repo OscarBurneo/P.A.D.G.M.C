@@ -193,22 +193,37 @@ export function Roles() {
     <section className="hoja">
       {error ? <p className="error" role="alert">{error}</p> : null}
       {mensaje ? <p className="ok">{mensaje}</p> : null}
-      {esAdmin ? (
-        <button
-          type="button"
-          className="boton-ambar"
-          ref={disparadorRef}
-          onClick={() => {
-            setNuevo({ codigo: "", nombre: "", descripcion: "" });
-            setErrorModal("");
-            setModo("crear");
-          }}
-        >
-          Crear rol
-        </button>
-      ) : null}
       <div className="dos-columnas">
         <div className="lista-roles">
+          {esAdmin ? (
+            <div className="acciones-roles">
+              <button
+                type="button"
+                className="boton-ambar"
+                ref={disparadorRef}
+                onClick={() => {
+                  setNuevo({ codigo: "", nombre: "", descripcion: "" });
+                  setErrorModal("");
+                  setModo("crear");
+                }}
+              >
+                Crear rol
+              </button>
+              {rolActual ? (
+                <button
+                  type="button"
+                  className="boton-ambar"
+                  onClick={() => {
+                    setNuevo({ codigo: rolActual.codigo, nombre: rolActual.nombre, descripcion: rolActual.descripcion });
+                    setErrorModal("");
+                    setModo("editar");
+                  }}
+                >
+                  Editar
+                </button>
+              ) : null}
+            </div>
+          ) : null}
           {roles.map((rol) => (
             <button
               key={rol.codigo}
@@ -240,19 +255,6 @@ export function Roles() {
           <button type="button" className="boton-ambar" onClick={() => void guardar()}>
             Guardar permisos
           </button>
-          {esAdmin && rolActual ? (
-            <button
-              type="button"
-              className="boton-ambar"
-              onClick={() => {
-                setNuevo({ codigo: rolActual.codigo, nombre: rolActual.nombre, descripcion: rolActual.descripcion });
-                setErrorModal("");
-                setModo("editar");
-              }}
-            >
-              Editar
-            </button>
-          ) : null}
           {esAdmin && seleccion !== "administrador" ? (
             <button type="button" className="boton-ambar" onClick={() => setBorrando(true)}>
               Eliminar rol

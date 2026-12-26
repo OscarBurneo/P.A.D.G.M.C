@@ -1454,6 +1454,22 @@ a.ranking-fila:hover { border-color: var(--blue-medium); }
 .hoja article p + p { margin-top: 8px; }
 .dos-columnas { display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); gap: 16px; align-items: start; }
 .lista-roles { display: grid; gap: 8px; }
+.lista-roles .acciones-roles {
+  display: grid;
+  gap: 8px;
+}
+.lista-roles .acciones-roles .boton-ambar {
+  width: 100%;
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+  padding: 0.45rem 0.75rem;
+  background: var(--yellow);
+  color: var(--navy);
+  border: 1px solid var(--yellow);
+  font-weight: 700;
+}
 .lista-roles button {
   text-align: left;
   display: grid;
