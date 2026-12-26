@@ -1,8 +1,10 @@
-# Arquitectura (hasta el Sprint 4)
+# Arquitectura (hasta el Sprint 5, HU-84)
 
 Equivalencia de numeración: Sprint 0 del backlog = Sprint 1 de Jira; Sprints 1 y 2 del backlog = Sprint 2 de Jira.
 
 P.A.D.G.M.C es un monolito modular en un solo repositorio. Un proceso FastAPI atiende la API, React muestra las vistas y PostgreSQL 16 con PostGIS guarda los datos. No hay un bus de eventos ni un worker en este sprint: la visión los deja para cuando existan importaciones largas. La predicción queda fuera del MVP.
+
+HU-84 añade un Oracle Free opcional (`COAC_CORE`) para laboratorio. No sustituye a PostGIS. El perfil Compose `oracle` crea 7 tablas y 4 vistas de solo lectura. El script `herramientas/cargar_dataset_coac.py` anonimiza captaciones o genera un padrón sintético, y puede cargar Oracle con `oracledb` en modo thin. HU-85 sincronizará esas vistas hacia PostGIS. El detalle está en [`oracle-coac-core.md`](oracle-coac-core.md).
 
 El sistema de referencia propuesto es WGS 84, EPSG:4326 (RNF-30, pendiente de confirmar con la fuente real). En geometría el orden es longitud, latitud (`ST_MakePoint(longitud, latitud)`). En los formularios futuros el orden será latitud, longitud.
 

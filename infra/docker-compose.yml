@@ -61,5 +61,28 @@ services:
       api:
         condition: service_healthy
 
+  # Perfil opcional. Un `up` sin --profile oracle no crea este servicio
+  # y el arranque de Postgres, API y frontend no cambia.
+  oracle:
+    profiles: ["oracle"]
+    image: gvenzl/oracle-free:23-slim-faststart
+    environment:
+      ORACLE_PASSWORD: ${ORACLE_PASSWORD:-cambiar-esto}
+      APP_USER: COAC_CORE
+      APP_USER_PASSWORD: ${COAC_CORE_PASSWORD:-cambiar-esto}
+      COAC_LECTURA_PASSWORD: ${COAC_LECTURA_PASSWORD:-}
+    volumes:
+      - datos_oracle:/opt/oracle/oradata
+      - ./oracle/init:/container-entrypoint-initdb.d:ro
+    ports:
+      - "1521:1521"
+    healthcheck:
+      test: ["CMD", "healthcheck.sh"]
+      interval: 10s
+      timeout: 10s
+      retries: 30
+      start_period: 40s
+
 volumes:
   datos_pg:
+  datos_oracle:

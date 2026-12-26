@@ -55,3 +55,10 @@ htmlcov/
 
 # Archivos de importación (el hash queda en la base; los bytes no se versionan)
 /var/importaciones/
+
+# Excel reales de la COAC y dataset exportado (HU-84). No versionar datos personales.
+/datos/coac_core/entrada/
+/datos/coac_core/salida/
+/datos/coac_core/*.xlsx
+/datos/coac_core/*.xls
+/datos/coac_core/*.csv
