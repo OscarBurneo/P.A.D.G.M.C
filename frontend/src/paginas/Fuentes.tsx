@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { api } from "../api";
 import { cargarTerritorio, invalidarTerritorio, type Territorio } from "../cobertura";
 import { Icono } from "../componentes/Icono";
+import { SincronizarOracle } from "../componentes/SincronizarOracle";
 import { formatoEntero } from "../formato";
 
 type LoteFuente = {
@@ -111,6 +112,7 @@ export function Fuentes() {
           ))}
         </div>
       </section>
+      <SincronizarOracle onSincronizado={() => void cargar()} />
       <section className="source-stack">
         <article className="source-card">
           <div className="source-mark">Geo</div>

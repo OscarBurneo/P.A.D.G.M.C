@@ -1,10 +1,10 @@
-# Arquitectura (hasta el Sprint 5, HU-84)
+# Arquitectura (hasta el Sprint 5, HU-85)
 
 Equivalencia de numeración: Sprint 0 del backlog = Sprint 1 de Jira; Sprints 1 y 2 del backlog = Sprint 2 de Jira.
 
 P.A.D.G.M.C es un monolito modular en un solo repositorio. Un proceso FastAPI atiende la API, React muestra las vistas y PostgreSQL 16 con PostGIS guarda los datos. No hay un bus de eventos ni un worker en este sprint: la visión los deja para cuando existan importaciones largas. La predicción queda fuera del MVP.
 
-HU-84 añade un Oracle Free opcional (`COAC_CORE`) para laboratorio. No sustituye a PostGIS. El perfil Compose `oracle` crea 7 tablas y 4 vistas de solo lectura. El script `herramientas/cargar_dataset_coac.py` anonimiza captaciones o genera un padrón sintético, y puede cargar Oracle con `oracledb` en modo thin. HU-85 sincronizará esas vistas hacia PostGIS. El detalle está en [`oracle-coac-core.md`](oracle-coac-core.md).
+HU-84 añade un Oracle Free opcional (`COAC_CORE`) para laboratorio. No sustituye a PostGIS. El perfil Compose `oracle` crea 7 tablas y 4 vistas de solo lectura. El script `herramientas/cargar_dataset_coac.py` anonimiza captaciones o genera un padrón sintético, y puede cargar Oracle con `oracledb` en modo thin. HU-85 lee esas vistas con `COAC_LECTURA` y las sincroniza hacia PostGIS de forma idempotente. El detalle está en [`oracle-coac-core.md`](oracle-coac-core.md).
 
 El sistema de referencia propuesto es WGS 84, EPSG:4326 (RNF-30, pendiente de confirmar con la fuente real). En geometría el orden es longitud, latitud (`ST_MakePoint(longitud, latitud)`). En los formularios futuros el orden será latitud, longitud.
 
@@ -26,6 +26,7 @@ Cada módulo habla con los demás por funciones Python y por las rutas HTTP de a
 | `avisos` | `GET /api/avisos` | Avisos de lotes completados, finalizados con errores o cancelados (HU-17). El estado leído se guarda en el navegador |
 | `dashboard` | `GET /api/dashboard/resumen` y `GET /api/dashboard/mapa` | Indicadores del inicio |
 | `importaciones` | Carga, mapeo, publicación, cancelación, retiro e historial | Entregado con contrato propuesto |
+| `sincronizacion` | `GET/POST /api/sincronizacion/oracle` y consulta del lote | HU-85. Permiso `importaciones.cargar`. No tumba el arranque si Oracle falta |
 | `validacion` | `GET /api/validacion` y `GET /api/validacion/{lote_id}` | Informe de encabezados y filas |
 | `analitica` | Interfaz `ProcesoAnalitico`, ejemplo, e índice `indice_concentracion` | El ejemplo no cambia. El índice es propuesto |
 
@@ -42,7 +43,8 @@ Esos tres contratos de autenticación no deben cambiar de ruta cuando entre un p
 | `eventos_auditoria` | Append-only |
 | `parametros` | Valores de negocio editables |
 | `ubicaciones` | `geometry(Point, 4326)`, `lote_id` y `atributos_socio` al publicar. `cedula` y `correo` (migración 0007), nulos para las filas importadas y obligatorios en la ficha |
-| `lotes_importacion`, `intentos_carga`, `informes_validacion` | Carga, intento auditado e informe. El archivo vive en disco |
+| `lotes_importacion`, `intentos_carga`, `informes_validacion` | Carga, intento auditado e informe. El archivo vive en disco. Un lote `oracle` entra al mismo historial |
+| `lotes_sincronizacion`, `coac_zonas`, `coac_sucursales`, `coac_socios`, `coac_cartera`, `coac_visitas` | Corte de HU-85. Cartera alimenta PAR 30 (HU-86); visitas, HU-87 y HU-88 |
 | `catalogos_proceso`, `ejecuciones_analisis`, `resultados_analisis`, `zonas_analisis` | Índice de concentración. Solo entra lo necesario para el ranking |
 | `limites_provinciales` | Contorno ADM1 de Ecuador, `geometry(MultiPolygon, 4326)`. Fuente en `backend/app/recursos/geografia/FUENTE.md` |
 | `cobertura_provincial` | Provincias con agencia. Se siembra desde `cobertura_inicial.json` y se edita con `parametros.editar` |

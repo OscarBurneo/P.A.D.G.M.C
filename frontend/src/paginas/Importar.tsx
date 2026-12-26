@@ -3,6 +3,7 @@ import { useSearchParams } from "react-router-dom";
 import { api } from "../api";
 import { AvisoCerrable } from "../componentes/AvisoCerrable";
 import { Icono } from "../componentes/Icono";
+import { SincronizarOracle } from "../componentes/SincronizarOracle";
 import { formatoEntero } from "../formato";
 
 type Columna = {
@@ -232,9 +233,10 @@ export function Importar() {
   }
 
   const informe = activo?.informe;
+  const esOracle = activo?.fuente === "ORACLE";
   const etapa = !activo ? 0 : activo.estado_codigo === "completado" || activo.estado_codigo === "retirado" ? 4 : informe?.estructura_valida ? 2 : 1;
-  const puedePublicar = activo?.estado_codigo === "pendiente" && (activo.validos > 0 || activo.observadas > 0);
-  const puedeCancelar = activo?.estado_codigo === "pendiente" || activo?.estado_codigo === "finalizado_con_errores";
+  const puedePublicar = !esOracle && activo?.estado_codigo === "pendiente" && (activo.validos > 0 || activo.observadas > 0);
+  const puedeCancelar = !esOracle && (activo?.estado_codigo === "pendiente" || activo?.estado_codigo === "finalizado_con_errores");
   const puedeRetirar = activo?.estado_codigo === "completado";
 
   return (
@@ -248,6 +250,9 @@ export function Importar() {
           {aviso}
         </p>
       ) : null}
+      <div className="span-completo">
+        <SincronizarOracle onSincronizado={() => void refrescar()} />
+      </div>
       <ol className="pipeline">
         {PASOS.map((paso, indice) => (
           <li key={paso} className={indice < etapa ? "done" : indice === etapa ? "current" : ""}>
@@ -337,9 +342,13 @@ export function Importar() {
         {informe && !informe.estructura_valida ? (
           <p className="error">Faltan: {informe.columnas_faltantes.join(", ")}.</p>
         ) : null}
+        {esOracle ? (
+          <p className="nota-capa">Este lote viene de Oracle. El mapeo de columnas aplica solo a CSV y XLSX.</p>
+        ) : (
         <button type="button" className="secundario" disabled={!informe || ocupado} onClick={() => void validarMapeo()}>
           Validar mapeo
         </button>
+        )}
         <button type="button" className="publish" disabled={!puedePublicar || ocupado} onClick={() => void publicar()}>
           Publicar lote
         </button>

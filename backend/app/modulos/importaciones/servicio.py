@@ -211,6 +211,7 @@ def recibir(
 
 def revalidar(db: Session, actor: Usuario, lote_id: uuid.UUID, mapeo: dict) -> dict:
     lote = _obtener(db, lote_id, bloquea=True)
+    _rechazar_si_oracle(lote)
     if lote.estado not in {PENDIENTE, FINALIZADO_CON_ERRORES}:
         raise ErrorAplicacion(409, "El mapeo solo se revisa antes de publicar el lote.", "lote_no_editable")
     archivo = _leer_guardado(lote)
@@ -243,6 +244,7 @@ def revalidar(db: Session, actor: Usuario, lote_id: uuid.UUID, mapeo: dict) -> d
 
 def publicar(db: Session, actor: Usuario, lote_id: uuid.UUID) -> dict:
     lote = _obtener(db, lote_id, bloquea=True)
+    _rechazar_si_oracle(lote)
     if lote.estado != PENDIENTE:
         raise ErrorAplicacion(409, "Solo un lote pendiente se puede publicar.", "lote_no_publicable")
     lote_texto = str(lote.id)
@@ -306,6 +308,7 @@ def publicar(db: Session, actor: Usuario, lote_id: uuid.UUID) -> dict:
 
 def cancelar(db: Session, actor: Usuario, lote_id: uuid.UUID) -> dict:
     lote = _obtener(db, lote_id, bloquea=True)
+    _rechazar_si_oracle(lote)
     if lote.estado not in {PENDIENTE, FINALIZADO_CON_ERRORES}:
         raise ErrorAplicacion(
             409,
@@ -498,6 +501,15 @@ def _informe_breve(informe: InformeValidacion) -> dict:
         "cuadra": informe.total_procesadas == informe.total_aceptadas + informe.total_observadas + rechazadas,
         "estructura_valida": bool(datos.get("estructura_valida")),
     }
+
+
+def _rechazar_si_oracle(lote: LoteImportacion) -> None:
+    if lote.formato == "oracle":
+        raise ErrorAplicacion(
+            409,
+            "Este lote viene de Oracle. Retírelo si debe salir del análisis; no se revalida como un archivo.",
+            "lote_oracle",
+        )
 
 
 def _obtener(db: Session, lote_id: uuid.UUID, *, bloquea: bool = False) -> LoteImportacion:

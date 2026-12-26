@@ -310,3 +310,26 @@ class ZonaAnalisis(Base):
     metrica: Mapped[str] = mapped_column(String(80), nullable=False)
     valor: Mapped[float | None] = mapped_column(Numeric(14, 4), nullable=True)
     tipo: Mapped[str] = mapped_column(String(40), nullable=False)
+
+
+class LoteSincronizacion(Base):
+    """Cada lectura de las vistas Oracle queda como lote auditable."""
+
+    __tablename__ = "lotes_sincronizacion"
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=_id)
+    lote_importacion_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("lotes_importacion.id", ondelete="SET NULL"),
+        nullable=True,
+    )
+    actor_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("usuarios.id", ondelete="RESTRICT"),
+        nullable=False,
+    )
+    fecha: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=_ahora, index=True)
+    actualizado_en: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=_ahora)
+    estado: Mapped[str] = mapped_column(String(40), nullable=False, index=True)
+    conteos: Mapped[dict] = mapped_column(JSONB, nullable=False)
+    mensaje: Mapped[str | None] = mapped_column(String(400), nullable=True)

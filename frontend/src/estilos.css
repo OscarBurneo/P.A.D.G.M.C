@@ -1164,6 +1164,8 @@ a.ranking-fila:hover { border-color: var(--blue-medium); }
 }
 
 .import-layout { display: grid; grid-template-columns: minmax(0, 1fr) 330px; gap: 20px; align-items: start; }
+.oracle-sync { display: grid; gap: 10px; }
+.oracle-sync button { justify-self: start; }
 .pipeline {
   grid-column: 1 / -1;
   display: grid;

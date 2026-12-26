@@ -26,6 +26,7 @@ from app.modulos.dashboard.rutas import router as router_dashboard
 from app.modulos.importaciones.rutas import router as router_importaciones
 from app.modulos.mapas.rutas import router as router_mapas
 from app.modulos.salud.rutas import router as router_salud
+from app.modulos.sincronizacion.rutas import router as router_sincronizacion
 from app.modulos.socios.rutas import router as router_socios
 from app.modulos.ubicaciones.rutas import router as router_ubicaciones
 from app.modulos.usuarios.rutas import router as router_usuarios
@@ -155,6 +156,7 @@ app.include_router(router_cobertura)
 app.include_router(router_ubicaciones)
 app.include_router(router_avisos)
 app.include_router(router_importaciones)
+app.include_router(router_sincronizacion)
 app.include_router(router_validacion)
 app.include_router(router_analitica)
 app.include_router(router_admin)
