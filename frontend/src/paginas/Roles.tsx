@@ -256,7 +256,7 @@ export function Roles() {
             Guardar permisos
           </button>
           {esAdmin && seleccion !== "administrador" ? (
-            <button type="button" className="boton-ambar" onClick={() => setBorrando(true)}>
+            <button type="button" className="boton-peligro" onClick={() => setBorrando(true)}>
               Eliminar rol
             </button>
           ) : null}
@@ -280,7 +280,7 @@ export function Roles() {
               Contraseña
               <input type="password" value={clave} onChange={(evento) => setClave(evento.target.value)} required />
             </label>
-            <button type="submit" className="boton-ambar">
+            <button type="submit" className="boton-peligro">
               Confirmar eliminación
             </button>
           </form>

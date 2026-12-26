@@ -13,7 +13,7 @@
   --yellow: #ffcb35;
   --ambar: var(--yellow);
   --yellow-light: #ffe49d;
-  --radio-boton: 2px;
+  --radio-boton: 8px;
   --ink: #12334d;
   --tinta: var(--ink);
   --muted: #668397;
@@ -46,7 +46,10 @@ body {
   background-size: 32px 32px;
 }
 
-button, input, select { font: inherit; color: inherit; }
+button, input, select { font: inherit; color: inherit; background: var(--yellow);
+  color: var(--navy);
+  border: 1px solid var(--yellow);
+  border-radius: var(--blue-light);; }
 button { cursor: pointer; }
 h1, h2, h3 { font-family: var(--fuente-titulo); color: var(--navy); letter-spacing: -0.03em; margin: 0; }
 p { margin: 0; line-height: 1.5; }
@@ -223,7 +226,7 @@ select:focus-visible {
 .periodos-rapidos button:hover:not(:disabled) {
   background: var(--yellow);
   color: var(--navy);
-  box-shadow: inset 0 0 0 4px var(--navy);
+  box-shadow: inset 0 0 0 1px var(--navy);
 }
 .periodos-rapidos button[aria-pressed="true"],
 .periodos-rapidos button[aria-pressed="true"]:hover {
@@ -551,7 +554,7 @@ select:focus-visible {
   padding: 36px 16px;
   color: var(--muted);
   text-align: center;
-  border: 1px dashed var(--blue-pale);
+  border: 2px dashed var(--blue-pale);
   background: rgba(255, 255, 255, 0.65);
 }
 .empty-state strong { color: var(--navy); }
@@ -563,7 +566,7 @@ button.secundario,
   background: white;
   color: var(--navy);
   border: 1px solid var(--line);
-  border-radius: 0;
+  border-radius: var(--radio-boton);
   padding: 0.45rem 0.7rem;
   font-weight: 700;
 }
@@ -573,7 +576,7 @@ button.primario {
   background: var(--blue);
   color: white;
   border: 0;
-  border-radius: 0;
+  border-radius: var(--radio-boton);
   padding: 0.72rem 1rem;
   font-weight: 800;
   text-decoration: none;
@@ -589,6 +592,20 @@ button.boton-ambar:hover:not(:disabled) {
   color: var(--navy);
   border: 1px solid var(--yellow);
   border-radius: var(--radio-boton);
+}
+button.boton-peligro,
+.ficha-socio-pagina td button.boton-peligro {
+  background: #b42318;
+  color: white;
+  border: 1px solid #b42318;
+  border-radius: var(--radio-boton);
+}
+button.boton-peligro:hover:not(:disabled),
+.ficha-socio-pagina td button.boton-peligro:hover:not(:disabled) {
+  background: #8f1b13;
+  color: white;
+  border-color: #8f1b13;
+  box-shadow: none;
 }
 button:disabled { opacity: 0.55; cursor: not-allowed; }
 
