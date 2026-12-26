@@ -36,6 +36,15 @@ No hay datos reales de la cooperativa. El ejemplo reproducible está en [`datos/
 python herramientas/generar_datos_sinteticos.py
 ```
 
+## Sprint 5
+
+HU-84 (PDGMC-101) simula la base Oracle `COAC_CORE` y carga un dataset híbrido limpio. El perfil Compose `oracle` es opcional: un `up` sin ese perfil no cambia. El detalle está en [`docs/oracle-coac-core.md`](docs/oracle-coac-core.md).
+
+```bash
+docker compose --env-file .env -f infra/docker-compose.yml --profile oracle up --build
+python herramientas/cargar_dataset_coac.py --exportar datos/coac_core/salida
+```
+
 ## Sprint 4
 
 El Sprint 4 (Jira) suma la privacidad del mapa por rol, la consulta y el detalle de registros, los avisos, el resumen de la carga, los indicadores sincronizados y la ficha de potencial socio. Su desarrollo está en el PR #16 (rama `feat/sprint-4`), todavía sin fusionar en `main`. La traza de cada historia y sus pruebas están en [docs/sprint-4.md](docs/sprint-4.md).
@@ -172,5 +181,6 @@ python backend/scripts/carga_autenticacion.py \
 | `backend/` | API FastAPI, migraciones y pruebas |
 | `frontend/` | React, Vite y el mapa MapLibre |
 | `infra/` | Compose de un equipo, de la API y del frontend; imágenes y Nginx |
-| `herramientas/` | Escáner de secretos |
+| `herramientas/` | Escáner de secretos, datos sintéticos y carga de `COAC_CORE` |
+| `datos/coac_core/` | Catálogo INEC 2022 y cantones de la zona de influencia |
 | `docs/` | Arquitectura y documentos fuente |
