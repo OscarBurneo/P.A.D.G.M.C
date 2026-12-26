@@ -67,7 +67,7 @@ describe("formulario de edición de rol", () => {
     expect(await screen.findByRole("button", { name: "Editar" })).toHaveClass("boton-ambar");
     expect(screen.getByRole("button", { name: "Crear rol" })).toHaveClass("boton-ambar");
     expect(screen.getByRole("button", { name: "Guardar permisos" })).toHaveClass("boton-ambar");
-    expect(screen.getByRole("button", { name: "Eliminar rol" })).toHaveClass("boton-ambar");
+    expect(screen.getByRole("button", { name: "Eliminar rol" })).toHaveClass("boton-peligro");
 
     await usuario.click(screen.getByRole("button", { name: "Editar" }));
     const dialogo = screen.getByRole("dialog", { name: "Editar rol" });

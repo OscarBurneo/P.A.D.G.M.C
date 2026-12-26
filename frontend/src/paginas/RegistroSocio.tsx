@@ -418,7 +418,7 @@ export function RegistroSocio() {
                       Ver detalle
                     </button>
                     {fila.manual ? (
-                      <button type="button" onClick={() => setPendiente(fila)}>
+                      <button type="button" className="boton-peligro" onClick={() => setPendiente(fila)}>
                         Eliminar
                       </button>
                     ) : null}
@@ -457,12 +457,14 @@ export function RegistroSocio() {
         <div className="modal-fondo">
           <div className="panel modal-dialogo" role="dialog" aria-modal="true" aria-label="Confirmar eliminación">
             <p>¿Eliminar el registro {pendiente.identificador}? Esta acción no se deshace.</p>
-            <button type="button" onClick={() => void eliminar()}>
-              Confirmar eliminación
-            </button>
-            <button type="button" onClick={() => setPendiente(null)}>
-              Cancelar
-            </button>
+            <div className="modal-acciones">
+              <button type="button" className="boton-peligro" onClick={() => void eliminar()}>
+                Confirmar eliminación
+              </button>
+              <button type="button" onClick={() => setPendiente(null)}>
+                Cancelar
+              </button>
+            </div>
           </div>
         </div>
       ) : null}
