@@ -100,6 +100,14 @@ describe("lotes en fuentes", () => {
           lotes: [antiguo, reciente],
         });
       }
+      if (ruta === "/api/sincronizacion/oracle") {
+        return Promise.resolve({
+          configurado: true,
+          mensaje: "Oracle está configurado. La sincronización lee solo las cuatro vistas de COAC_CORE.",
+          ultimo: null,
+          historial: [],
+        });
+      }
       if (ruta === `/api/importaciones/${reciente.id}`) {
         return Promise.resolve({ ...reciente, total: 4, fuente: "CSV", actualizado_en: reciente.creado_en });
       }
@@ -141,7 +149,17 @@ describe("lotes en fuentes", () => {
   });
 
   it("mantiene el texto actual cuando no hay lotes", async () => {
-    api.mockResolvedValue({ nota: "Todavía no hay un archivo de socios cargado.", lotes: [] });
+    api.mockImplementation((ruta: string) => {
+      if (ruta === "/api/sincronizacion/oracle") {
+        return Promise.resolve({
+          configurado: false,
+          mensaje: "Oracle no está configurado.",
+          ultimo: null,
+          historial: [],
+        });
+      }
+      return Promise.resolve({ nota: "Todavía no hay un archivo de socios cargado.", lotes: [] });
+    });
     pintar();
     expect(await screen.findByText("Este recorrido es el proceso previsto. Todavía no hay lotes de socios que lo alimenten.")).toBeInTheDocument();
     expect(screen.getByText("Sin lotes")).toBeInTheDocument();

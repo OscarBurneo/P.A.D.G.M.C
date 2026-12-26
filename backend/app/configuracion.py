@@ -52,6 +52,25 @@ class Ajustes(BaseSettings):
     argon2_salt_len: int = Field(default=16, ge=16, le=64)
     importaciones_directorio: str = ""
 
+    # Oracle COAC_CORE, solo lectura (HU-85). Vacío: la API arranca igual.
+    oracle_dsn: str = ""
+    oracle_lectura_user: str = "COAC_LECTURA"
+    coac_lectura: str = ""
+    coac_lectura_password: str = ""
+    oracle_timeout_segundos: int = Field(default=8, ge=1, le=60)
+
+    @property
+    def oracle_usuario_lectura(self) -> str:
+        return (self.coac_lectura or self.oracle_lectura_user or "COAC_LECTURA").strip()
+
+    @property
+    def oracle_clave_lectura(self) -> str:
+        return (self.coac_lectura_password or "").strip()
+
+    @property
+    def oracle_configurado(self) -> bool:
+        return bool(self.oracle_dsn.strip() and self.oracle_usuario_lectura and self.oracle_clave_lectura)
+
     @property
     def cookie_es_segura(self) -> bool:
         if self.entorno == "produccion":

@@ -34,6 +34,9 @@ services:
     environment:
       BASE_DATOS_URL: postgresql+psycopg://${POSTGRES_USER:-padgmc}:${POSTGRES_PASSWORD}@base-datos:5432/${POSTGRES_DB:-padgmc}
       CONFIAR_PROXY: "true"
+      ORACLE_DSN: ${ORACLE_DSN_API:-oracle:1521/FREEPDB1}
+      COAC_LECTURA: ${COAC_LECTURA:-COAC_LECTURA}
+      ORACLE_LECTURA_USER: ${ORACLE_LECTURA_USER:-COAC_LECTURA}
     depends_on:
       base-datos:
         condition: service_healthy

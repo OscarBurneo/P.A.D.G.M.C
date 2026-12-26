@@ -37,6 +37,7 @@ def listar(
             SELECT id::text AS id, nombre_archivo, estado, actualizado_en
             FROM lotes_importacion
             WHERE estado IN ('completado', 'finalizado_con_errores', 'cancelado')
+              AND formato IN ('csv', 'xlsx')
             ORDER BY actualizado_en DESC
             LIMIT 8
             """

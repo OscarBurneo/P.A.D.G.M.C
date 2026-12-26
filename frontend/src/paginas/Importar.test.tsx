@@ -40,6 +40,14 @@ describe("selector de importación", () => {
       if (ruta.startsWith("/api/importaciones")) {
         return Promise.resolve({ nota: "Historial", columnas: [], lotes: [lote] });
       }
+      if (ruta === "/api/sincronizacion/oracle") {
+        return Promise.resolve({
+          configurado: false,
+          mensaje: "Oracle no está configurado. Defina ORACLE_DSN, COAC_LECTURA y COAC_LECTURA_PASSWORD para leer las vistas de COAC_CORE.",
+          ultimo: null,
+          historial: [],
+        });
+      }
       return Promise.resolve({});
     });
   });

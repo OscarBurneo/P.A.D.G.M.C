@@ -2,7 +2,7 @@
 
 La cooperativa no entregará más extractos. Este corte levanta una base Oracle Free de laboratorio, crea el esquema `COAC_CORE` y carga un dataset limpio: captaciones anonimizadas cuando hay Excel locales, o un padrón sintético reproducible cuando no los hay. Cartera y visitas se generan con semilla fija. No se versionan cédulas, RUC, nombres reales ni los Excel de la COAC.
 
-La sincronización hacia PostGIS es HU-85 y lee solo las cuatro vistas.
+La sincronización hacia PostGIS es HU-85 (PDGMC-102) y lee solo las cuatro vistas.
 
 ## Levantar el perfil `oracle`
 
@@ -95,3 +95,48 @@ pytest tests/test_hu84_coac_core.py
 ```
 
 Cubren anonimización, determinismo, integridad referencial de las 7 tablas, PAR 30, coordenadas dentro de la zona de influencia y la existencia del DDL y de las vistas.
+
+## Sincronizar hacia PostGIS (HU-85)
+
+La API lee las cuatro vistas con el usuario `COAC_LECTURA` y `oracledb` en modo thin, sin Instant Client. No escribe en Oracle. Si faltan `ORACLE_DSN`, `COAC_LECTURA` o `COAC_LECTURA_PASSWORD`, la API arranca igual y la sincronización responde en español que Oracle no está configurado.
+
+En el equipo local:
+
+```bash
+# En .env, además de las claves de HU-84:
+# ORACLE_DSN=localhost:1521/FREEPDB1
+# COAC_LECTURA=COAC_LECTURA
+# COAC_LECTURA_PASSWORD=...
+```
+
+Si la API corre dentro de Compose, el DSN tiene que apuntar al servicio `oracle`, no a `localhost`:
+
+```bash
+# ORACLE_DSN_API=oracle:1521/FREEPDB1
+docker compose --env-file .env -f infra/docker-compose.yml --profile oracle up --build
+```
+
+Con la API en marcha y una sesión de administrador:
+
+1. Abra **Importar datos** o **Fuentes de datos**.
+2. Pulse **Sincronizar desde Oracle**.
+3. Revise el resumen: socios nuevos, socios actualizados, cartera y visitas.
+
+También puede dispararla por API:
+
+```bash
+curl -c cookies.txt -X POST http://localhost:8000/api/auth/iniciar-sesion \
+  -H 'Content-Type: application/json' \
+  -d '{"identificador":"admin","contrasena":"su-clave"}'
+curl -b cookies.txt -X POST http://localhost:8000/api/sincronizacion/oracle
+curl -b cookies.txt http://localhost:8000/api/sincronizacion/oracle
+```
+
+Cada corrida deja un lote en el historial de fuentes (`formato` `oracle`) y un evento `sincronizacion.oracle` en auditoría, con actor, fecha, conteos y estado. Volver a sincronizar actualiza el mismo `numero_socio`; no duplica el punto del mapa. La carga por CSV o XLSX no cambia.
+
+Las pruebas de este corte no necesitan Oracle: usan un lector simulado.
+
+```bash
+cd backend
+pytest tests/test_hu85_sincronizacion.py
+```

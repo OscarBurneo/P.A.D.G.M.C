@@ -34,6 +34,9 @@ services:
       CONFIAR_PROXY: "true"
       COOKIE_SECURE: "false"
       COOKIE_SAMESITE: lax
+      ORACLE_DSN: ${ORACLE_DSN_API:-oracle:1521/FREEPDB1}
+      COAC_LECTURA: ${COAC_LECTURA:-COAC_LECTURA}
+      ORACLE_LECTURA_USER: ${ORACLE_LECTURA_USER:-COAC_LECTURA}
     ports:
       - "8000:8000"
     depends_on:
