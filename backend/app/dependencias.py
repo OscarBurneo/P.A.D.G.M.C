@@ -9,7 +9,7 @@ from app.base_datos import SesionLocal
 from app.errores import ErrorAplicacion
 from app.modelos import Usuario
 from app.modulos.auditoria.servicio import registrar
-from app.modulos.auth.servicio import resolver_sesion
+from app.modulos.auth.servicio import permisos_de, resolver_sesion
 from app.textos import MENSAJE_PERMISO, MENSAJE_SESION
 
 
@@ -29,6 +29,23 @@ def usuario_actual(request: Request, db: Session = Depends(obtener_db)) -> Usuar
     return usuario
 
 
+def exige_administrador(*codigos: str):
+    """Usuarios, roles y permisos solo los atiende el rol administrador, aunque el permiso venga por override."""
+
+    base = exige(*codigos)
+
+    def dependencia(usuario: Usuario = Depends(base)) -> Usuario:
+        if usuario.rol.codigo != "administrador":
+            raise ErrorAplicacion(
+                403,
+                "Solo el rol administrador puede consultar o modificar usuarios, roles y permisos.",
+                "rol_no_administrador",
+            )
+        return usuario
+
+    return dependencia
+
+
 def exige(*codigos: str):
     """Comprueba permisos en el servidor en cada solicitud."""
 
@@ -37,7 +54,7 @@ def exige(*codigos: str):
         usuario: Usuario = Depends(usuario_actual),
         db: Session = Depends(obtener_db),
     ) -> Usuario:
-        disponibles = {permiso.codigo for permiso in usuario.rol.permisos}
+        disponibles = permisos_de(usuario)
         if not set(codigos).issubset(disponibles):
             registrar(
                 db,

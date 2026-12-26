@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -34,6 +34,9 @@ describe("selector de importación", () => {
       if (opciones?.method === "POST") {
         return Promise.resolve(lote);
       }
+      if (ruta === "/api/importaciones/lote-1") {
+        return Promise.resolve(lote);
+      }
       if (ruta.startsWith("/api/importaciones")) {
         return Promise.resolve({ nota: "Historial", columnas: [], lotes: [lote] });
       }
@@ -58,5 +61,17 @@ describe("selector de importación", () => {
     await usuario.upload(entrada, archivo);
     const envios = api.mock.calls.filter((llamada) => llamada[1]?.method === "POST");
     expect(envios).toHaveLength(2);
+  });
+
+  it("abre el lote que llega en la consulta", async () => {
+    render(
+      <MemoryRouter initialEntries={["/importar?lote=lote-1"]}>
+        <Importar />
+      </MemoryRouter>,
+    );
+    expect(await screen.findByRole("heading", { name: "socios.csv" })).toBeInTheDocument();
+    await waitFor(() => {
+      expect(api.mock.calls.some((llamada) => llamada[0] === "/api/importaciones/lote-1")).toBe(true);
+    });
   });
 });

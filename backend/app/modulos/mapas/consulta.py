@@ -11,7 +11,7 @@ from sqlalchemy.orm import Session
 
 from app.modelos import ResultadoAnalisis
 from app.modulos.analitica.indice import (
-    CONDICION_ACEPTADA,
+    CONDICION_VIGENTE,
     DEFINICION_INDICE,
     medir_seleccion,
     version_de_datos,
@@ -137,9 +137,8 @@ def calor(db: Session, seleccion: Seleccion) -> dict:
                 round(ST_Y(u.geom)::numeric, 2) AS y,
                 count(*) AS peso
             FROM ubicaciones u
-            JOIN lotes_importacion l ON l.id = u.lote_id
-            WHERE l.estado = 'completado'
-              AND {CONDICION_ACEPTADA}{extra}
+            LEFT JOIN lotes_importacion l ON l.id = u.lote_id
+            WHERE {CONDICION_VIGENTE}{extra}
             GROUP BY 1, 2
             ORDER BY 2, 1
             """
@@ -151,9 +150,8 @@ def calor(db: Session, seleccion: Seleccion) -> dict:
             f"""
             SELECT count(*)
             FROM ubicaciones u
-            JOIN lotes_importacion l ON l.id = u.lote_id
-            WHERE l.estado = 'completado'
-              AND {CONDICION_ACEPTADA}{extra}
+            LEFT JOIN lotes_importacion l ON l.id = u.lote_id
+            WHERE {CONDICION_VIGENTE}{extra}
             """
         ),
         params,
@@ -186,9 +184,8 @@ def puntos(db: Session, seleccion: Seleccion) -> dict:
             f"""
             SELECT count(*)
             FROM ubicaciones u
-            JOIN lotes_importacion l ON l.id = u.lote_id
-            WHERE l.estado = 'completado'
-              AND {CONDICION_ACEPTADA}{extra}
+            LEFT JOIN lotes_importacion l ON l.id = u.lote_id
+            WHERE {CONDICION_VIGENTE}{extra}
             """
         ),
         params,
@@ -197,6 +194,7 @@ def puntos(db: Session, seleccion: Seleccion) -> dict:
         text(
             f"""
             SELECT
+                u.id::text AS id,
                 ST_X(u.geom) AS x,
                 ST_Y(u.geom) AS y,
                 u.atributos_socio->>'provincia' AS provincia,
@@ -204,9 +202,8 @@ def puntos(db: Session, seleccion: Seleccion) -> dict:
                 u.atributos_socio->>'agencia' AS agencia,
                 u.atributos_socio->>'fecha' AS fecha
             FROM ubicaciones u
-            JOIN lotes_importacion l ON l.id = u.lote_id
-            WHERE l.estado = 'completado'
-              AND {CONDICION_ACEPTADA}{extra}
+            LEFT JOIN lotes_importacion l ON l.id = u.lote_id
+            WHERE {CONDICION_VIGENTE}{extra}
             ORDER BY u.id
             LIMIT :limite
             """
@@ -220,6 +217,7 @@ def puntos(db: Session, seleccion: Seleccion) -> dict:
         "total_registros": total_entero,
         "puntos": [
             {
+                "id": fila.id,
                 "longitud": float(fila.x),
                 "latitud": float(fila.y),
                 "provincia": fila.provincia or "",
@@ -369,9 +367,8 @@ def _agencias_distintas(db: Session, filtro_sql: str, params: dict) -> int:
             f"""
             SELECT count(DISTINCT lower(btrim(u.atributos_socio->>'agencia')))
             FROM ubicaciones u
-            JOIN lotes_importacion l ON l.id = u.lote_id
-            WHERE l.estado = 'completado'
-              AND {CONDICION_ACEPTADA}
+            LEFT JOIN lotes_importacion l ON l.id = u.lote_id
+            WHERE {CONDICION_VIGENTE}
               AND btrim(coalesce(u.atributos_socio->>'agencia', '')) <> ''{extra}
             """
         ),

@@ -23,6 +23,8 @@ DEFINICION_INDICE = (
 )
 # Las observadas se guardan en el informe y pueden quedar en ubicaciones, pero no se cuentan.
 CONDICION_ACEPTADA = "COALESCE(u.atributos_socio->>'clasificacion', 'aceptada') = 'aceptada'"
+# Un alta de ficha no tiene lote. Cuenta igual que una fila aceptada de un lote completado.
+CONDICION_VIGENTE = f"(l.estado = 'completado' OR u.lote_id IS NULL) AND {CONDICION_ACEPTADA}"
 
 
 def recalcular(db: Session, actor_id: uuid.UUID) -> ResultadoAnalisis:
@@ -146,7 +148,7 @@ def _medir(db: Session, filtro_sql: str = "", params: dict | None = None) -> lis
             FROM limites_provinciales l
             LEFT JOIN cobertura_provincial c ON c.limite_id = l.id
             LEFT JOIN ubicaciones u
-              ON u.lote_id IN (SELECT id FROM lotes_importacion WHERE estado = 'completado')
+              ON (u.lote_id IN (SELECT id FROM lotes_importacion WHERE estado = 'completado') OR u.lote_id IS NULL)
              AND ST_Intersects(l.geometria, u.geom)
              AND {CONDICION_ACEPTADA}{extra}
             GROUP BY l.id, c.codigo, c.orden
@@ -183,9 +185,8 @@ def _registros_sin_zona(db: Session, filtro_sql: str = "", params: dict | None =
             f"""
             SELECT count(*)
             FROM ubicaciones u
-            JOIN lotes_importacion l ON l.id = u.lote_id
-            WHERE l.estado = 'completado'
-              AND {CONDICION_ACEPTADA}
+            LEFT JOIN lotes_importacion l ON l.id = u.lote_id
+            WHERE {CONDICION_VIGENTE}
               AND NOT EXISTS (
                 SELECT 1
                 FROM limites_provinciales p
@@ -202,7 +203,8 @@ def _lotes_contados(db: Session) -> list[str]:
     filas = db.execute(
         text("SELECT id::text FROM lotes_importacion WHERE estado = 'completado' ORDER BY fecha, id")
     ).all()
-    return [fila[0] for fila in filas]
+    manuales = db.execute(text("SELECT id::text FROM ubicaciones WHERE lote_id IS NULL ORDER BY creado_en, id")).all()
+    return [fila[0] for fila in filas] + [f"manual:{fila[0]}" for fila in manuales]
 
 
 def _indices_previos(resultado: ResultadoAnalisis | None) -> dict[str, int | None]:

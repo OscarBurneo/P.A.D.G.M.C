@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { api } from "../api";
+import { AvisoCerrable } from "../componentes/AvisoCerrable";
 import { cantonesDe, DesplegableFiltro, type DominiosFiltro } from "../componentes/DesplegableFiltro";
 import { SelectorFecha } from "../componentes/SelectorFecha";
 import {
@@ -14,6 +15,7 @@ import {
   type FiltroActivo,
 } from "../filtros";
 import { formatoEntero, formatoNumero } from "../formato";
+import { PERIODOS, rangoPeriodo } from "../periodos";
 
 type PuntoTendencia = {
   periodo: string;
@@ -117,6 +119,22 @@ export function Dashboard() {
   return (
     <div className="dashboard">
       {error ? <p className="error">{error}</p> : null}
+      <div className="periodos-rapidos" role="group" aria-label="Periodos rápidos">
+        {PERIODOS.map((periodo) => {
+          const rango = rangoPeriodo(periodo.codigo);
+          const activo = filtros.fechaDesde === rango.desde && filtros.fechaHasta === rango.hasta;
+          return (
+            <button
+              key={periodo.codigo}
+              type="button"
+              aria-pressed={activo}
+              onClick={() => aplicar({ fechaDesde: rango.desde, fechaHasta: rango.hasta })}
+            >
+              {periodo.etiqueta}
+            </button>
+          );
+        })}
+      </div>
       <section className="barra-filtros" aria-label="Filtros del dashboard">
         <DesplegableFiltro
           etiqueta="Provincia"
@@ -215,7 +233,9 @@ export function Dashboard() {
               </p>
             </article>
           </section>
-          <p className="nota-interaccion">Al hacer clic en una barra se filtra todo el dashboard.</p>
+          <AvisoCerrable id="resumen-barras" className="nota-interaccion">
+            Al hacer clic en una barra se filtra todo el dashboard.
+          </AvisoCerrable>
           <section className="panel panel-dashboard">
             <div className="panel-title compact">
               <div>

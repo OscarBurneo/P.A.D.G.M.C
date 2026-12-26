@@ -97,8 +97,9 @@ def test_cambio_de_rol_es_inmediato_y_protege_la_ultima_cuenta(db: Session) -> N
         assert cambio.status_code == 200
         assert persona.get("/api/usuarios").status_code == 200
         regreso = admin.put(f"/api/usuarios/{cuenta['id']}/rol", json={"rol_codigo": "usuario"})
-        assert regreso.status_code == 200
-        assert persona.get("/api/usuarios").status_code == 403
+        assert regreso.status_code == 409
+        assert regreso.json()["codigo"] == "rol_administrador_inmutable"
+        assert persona.get("/api/usuarios").status_code == 200
         bloqueo = admin.put(f"/api/usuarios/{yo['id']}/rol", json={"rol_codigo": "usuario"})
         assert bloqueo.status_code == 409
         assert admin.get("/api/auth/yo").json()["rol"]["codigo"] == "administrador"

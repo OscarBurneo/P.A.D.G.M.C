@@ -36,6 +36,12 @@ No hay datos reales de la cooperativa. El ejemplo reproducible está en [`datos/
 python herramientas/generar_datos_sinteticos.py
 ```
 
+## Sprint 4
+
+El Sprint 4 (Jira) suma la privacidad del mapa por rol, la consulta y el detalle de registros, los avisos, el resumen de la carga, los indicadores sincronizados y la ficha de potencial socio. Su desarrollo está en el PR #16 (rama `feat/sprint-4`), todavía sin fusionar en `main`. La traza de cada historia y sus pruebas están en [docs/sprint-4.md](docs/sprint-4.md).
+
+Historias: HU-05, HU-06, HU-17, HU-18, HU-21, HU-53, HU-59, HU-64, HU-67, HU-73 y HU-83. La ficha de `/registro-socio` (HU-83) valida la cédula con el dígito verificador ecuatoriano y exige correo. Las pestañas Total, Mora y Accesibilidad a crédito (HU-59, DD-01) están en `/mapa`. En Fuentes, la tabla de lotes importados es una mejora de interfaz: se abre con la flecha de la tarjeta «Registros de socios» y «Ver detalle» lleva a `/importar?lote=…`. HU-74 (PDGMC-90) está implementada en el PR #16 (commit `74cdd83`), con crear, editar y eliminar roles. Criterios por conciliar: `__________`. Sprint: `__________`. HU-76 (PDGMC-92) está parcial en el PR #16. El commit `74cdd83` no toca las excepciones por cuenta. El PR ya traía el ajuste de permisos por cuenta (`usuarios.permisos_ajuste`, migración 0006; `PUT /api/usuarios/{cuenta_id}/permisos`), pero ese ajuste guarda la lista completa de permisos de la cuenta y sustituye a los del rol, sin distinguir suma y quita. No hay tabla `UsuarioPermiso` ni cálculo (permisos del rol ∪ añadidos) ∖ quitados, la auditoría usa `permisos.ajustar_cuenta` y la matriz sigue declarando `excepciones_por_cuenta: false`. Falta: `__________`. El commit `74cdd83` añade además botones ámbar en Roles, el componente `AvisoCerrable`, quita el aviso P-09 de Usuarios y muestra la columna Actor de Auditoría en dos líneas.
+
 ## Sprint 0
 
 Historias de este corte: HU-01, HU-02, HU-03, HU-40, HU-41, HU-42, HU-70, auditoría incremental HU-47 y los habilitadores HU-64 a HU-68 en lo que ya es comprobable.
@@ -51,7 +57,7 @@ Las políticas que el cliente todavía no aprueba tienen valores propuestos, se 
 | Hash | Argon2id, sal individual, coste en el entorno | P-09 |
 | Ficha de carga | El script existe; el resultado no es aceptación | P-06 |
 
-El detalle está en [`docs/ARQUITECTURA.md`](docs/ARQUITECTURA.md). Las fuentes corregidas están en [`docs/fuentes/`](docs/fuentes/).
+El detalle está en [`docs/ARQUITECTURA.md`](docs/ARQUITECTURA.md). Las fuentes están en [`docs/fuentes/`](docs/fuentes/), en la versión v1.2 actualizada el 15/12/2026.
 
 ## Arranque con Docker
 

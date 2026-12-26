@@ -50,6 +50,7 @@ describe("dashboard de inicio", () => {
   });
 
   beforeEach(() => {
+    sessionStorage.clear();
     api.mockReset();
     api.mockImplementation((ruta: string) => {
       if (ruta.startsWith("/api/mapas/filtros")) {
@@ -86,6 +87,7 @@ describe("dashboard de inicio", () => {
         <Dashboard />
       </MemoryRouter>,
     );
+    expect(screen.queryByRole("tab", { name: "Mora" })).not.toBeInTheDocument();
     expect(await screen.findByText("7")).toBeInTheDocument();
     expect(screen.getByText("Abril 2024 · frente a Marzo 2024")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Provincia: Todos" })).toBeInTheDocument();
@@ -93,5 +95,14 @@ describe("dashboard de inicio", () => {
     expect(await screen.findByRole("button", { name: "Quitar" })).toBeInTheDocument();
     const rutas = api.mock.calls.map((llamada) => String(llamada[0]));
     expect(rutas.some((ruta) => ruta.includes("provincia=Loja"))).toBe(true);
+    await usuario.click(screen.getByRole("button", { name: "Hoy" }));
+    const conPeriodo = api.mock.calls.map((llamada) => String(llamada[0]));
+    expect(conPeriodo.some((ruta) => ruta.includes("fecha_desde=") && ruta.includes("fecha_hasta="))).toBe(true);
+    expect(screen.getByRole("button", { name: "Último mes" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Último año" })).toBeInTheDocument();
+    expect(screen.getByText("Al hacer clic en una barra se filtra todo el dashboard.")).toBeInTheDocument();
+    await usuario.click(screen.getByRole("button", { name: "Cerrar aviso" }));
+    expect(screen.queryByText("Al hacer clic en una barra se filtra todo el dashboard.")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Quitar" })).toBeInTheDocument();
   });
 });

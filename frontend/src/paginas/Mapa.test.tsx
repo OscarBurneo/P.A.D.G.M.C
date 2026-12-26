@@ -209,6 +209,7 @@ describe("mapa con leyenda y filtros", () => {
   });
 
   it("oculta los puntos individuales cuando el rol no tiene mapas.ver_puntos", async () => {
+    const usuario = userEvent.setup();
     permisos.lista = ["mapas.ver"];
     render(
       <MemoryRouter>
@@ -221,5 +222,13 @@ describe("mapa con leyenda y filtros", () => {
     const rutas = api.mock.calls.map((llamada) => String(llamada[0]));
     expect(rutas.some((ruta) => ruta.startsWith("/api/mapas/calor"))).toBe(true);
     expect(rutas.some((ruta) => ruta.startsWith("/api/mapas/puntos"))).toBe(false);
+    expect(screen.getByRole("tab", { name: "Total" })).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByRole("tab", { name: "Mora" })).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: "Accesibilidad a crédito" })).toBeInTheDocument();
+    await usuario.click(screen.getByRole("tab", { name: "Mora" }));
+    expect(await screen.findByText(/no configurado/)).toBeInTheDocument();
+    expect(screen.getByText(/sintético/)).toBeInTheDocument();
+    const despues = api.mock.calls.map((llamada) => String(llamada[0]));
+    expect(despues.some((ruta) => ruta.includes("indicador=mora"))).toBe(true);
   });
 });

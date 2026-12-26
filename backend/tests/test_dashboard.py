@@ -105,6 +105,9 @@ def test_dashboard_agrega_kpis_tendencia_y_filtra(admin: TestClient) -> None:
     catamayo = admin.get("/api/dashboard/resumen", params={"provincia": "Loja", "canton": "Catamayo"})
     assert catamayo.json()["kpis"]["total"] == 3
     assert catamayo.json()["kpis"]["agencia"]["nombre"] == "Agencia Norte"
+    abril_rango = admin.get("/api/dashboard/resumen", params={"fecha_desde": "2024-04-01", "fecha_hasta": "2024-04-30"})
+    assert abril_rango.status_code == 200, abril_rango.text
+    assert abril_rango.json()["kpis"]["total"] == 4
 
 
 def test_dashboard_vacio(admin: TestClient) -> None:

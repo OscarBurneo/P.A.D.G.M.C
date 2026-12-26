@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session
 
 from app.dependencias import exige, obtener_db
 from app.modelos import Usuario
-from app.modulos.analitica.indice import CONDICION_ACEPTADA
+from app.modulos.analitica.indice import CONDICION_VIGENTE
 from app.modulos.mapas.consulta import calor, puntos, resumen
 from app.modulos.mapas.filtros import catalogo, interpretar
 
@@ -29,9 +29,8 @@ def agregado(
             f"""
             SELECT count(*)
             FROM ubicaciones u
-            JOIN lotes_importacion l ON l.id = u.lote_id
-            WHERE l.estado = 'completado'
-              AND {CONDICION_ACEPTADA}
+            LEFT JOIN lotes_importacion l ON l.id = u.lote_id
+            WHERE {CONDICION_VIGENTE}
             """
         )
     ).scalar()

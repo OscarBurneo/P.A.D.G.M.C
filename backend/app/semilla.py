@@ -10,6 +10,7 @@ from app.catalogo import (
     MATRIZ_INICIAL,
     PARAMETROS,
     PERMISOS,
+    PERMISOS_ADMINISTRADOR,
     ROLES,
     VERSION_MATRIZ_INICIAL,
 )
@@ -27,7 +28,7 @@ def sembrar(db: Session) -> None:
     permisos = _permisos(db)
     roles = _roles(db)
     _matriz(db, roles, permisos)
-    _puntos_para_admin(db, roles, permisos)
+    _sincronizar_administrador(db, roles, permisos)
     _parametros(db)
     _admin(db, roles["administrador"])
     sembrar_geografia(db)
@@ -82,16 +83,51 @@ def _matriz(db: Session, roles: dict[str, Rol], permisos: dict[str, Permiso]) ->
         db.flush()
 
 
-def _puntos_para_admin(db: Session, roles: dict[str, Rol], permisos: dict[str, Permiso]) -> None:
-    """El rol usuario no recibe este permiso. Solo el administrador ve coordenadas."""
+def _sincronizar_administrador(db: Session, roles: dict[str, Rol], permisos: dict[str, Permiso]) -> None:
+    """Completa el rol administrador y retira su ajuste. No modifica otros roles."""
 
     rol = roles.get("administrador")
-    permiso = permisos.get("mapas.ver_puntos")
-    if rol is None or permiso is None:
+    if rol is None:
         return
-    existente = db.scalar(select(RolPermiso).where(RolPermiso.rol_id == rol.id, RolPermiso.permiso_id == permiso.id))
-    if existente is None:
+    presentes = set(db.scalars(select(RolPermiso.permiso_id).where(RolPermiso.rol_id == rol.id)).all())
+    anadidos: list[str] = []
+    for codigo in PERMISOS_ADMINISTRADOR:
+        permiso = permisos.get(codigo)
+        if permiso is None or permiso.id in presentes:
+            continue
         db.add(RolPermiso(rol_id=rol.id, permiso_id=permiso.id))
+        presentes.add(permiso.id)
+        anadidos.append(codigo)
+    if anadidos:
+        db.flush()
+        registrar(
+            db,
+            actor_tipo="servicio",
+            actor_etiqueta="sistema:semilla",
+            operacion="sistema.sincronizar_admin",
+            entidad_tipo="rol",
+            entidad_id="administrador",
+            resultado="exito",
+            despues={"permisos_anadidos": sorted(anadidos)},
+            mensaje="Permisos faltantes añadidos al rol administrador.",
+        )
+    cuentas = db.scalars(select(Usuario).where(Usuario.rol_id == rol.id, Usuario.permisos_ajuste.is_not(None))).all()
+    for cuenta in cuentas:
+        ajuste = list(cuenta.permisos_ajuste or [])
+        cuenta.permisos_ajuste = None
+        registrar(
+            db,
+            actor_tipo="servicio",
+            actor_etiqueta="sistema:semilla",
+            operacion="sistema.sincronizar_admin",
+            entidad_tipo="cuenta",
+            entidad_id=str(cuenta.id),
+            resultado="exito",
+            antes={"ajuste": ajuste},
+            despues={"ajuste": None},
+            mensaje="Ajuste de permisos retirado de una cuenta administradora.",
+        )
+    if cuentas:
         db.flush()
 
 
