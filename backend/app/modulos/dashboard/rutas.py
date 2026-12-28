@@ -8,6 +8,7 @@ from app.dependencias import exige, obtener_db
 from app.errores import ErrorAplicacion
 from app.modelos import Usuario
 from app.modulos.dashboard.servicio import resumen
+from app.modulos.mapas.capas import capa_indicador
 from app.modulos.mapas.consulta import calor
 from app.modulos.mapas.filtros import interpretar
 
@@ -35,20 +36,8 @@ def mapa_dashboard(
         raise ErrorAplicacion(422, "El indicador del mapa no está definido.", "indicador_desconocido")
     pares = [(clave, valor) for clave, valor in request.query_params.multi_items() if clave != "indicador"]
     consulta = QueryParams(pares)
-    base = calor(db, interpretar(consulta, db))
+    seleccion = interpretar(consulta, db)
     if codigo == "total":
+        base = calor(db, seleccion)
         return {**base, "indicador": "total", "sintetico": False, "regla": "registros aceptados"}
-    celdas = [
-        {**celda, "peso": max(1, int(celda["peso"]) // (1 + indice % 3))} for indice, celda in enumerate(base["celdas"])
-    ]
-    return {
-        **base,
-        "celdas": celdas,
-        "indicador": codigo,
-        "sintetico": True,
-        "regla": "no configurado",
-        "definicion": (
-            "No hay una regla aprobada para este indicador. "
-            "El calor es sintético y usa los mismos registros aceptados de la selección."
-        ),
-    }
+    return capa_indicador(db, seleccion, codigo)

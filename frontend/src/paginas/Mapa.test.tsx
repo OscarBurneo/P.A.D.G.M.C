@@ -209,7 +209,6 @@ describe("mapa con leyenda y filtros", () => {
   });
 
   it("oculta los puntos individuales cuando el rol no tiene mapas.ver_puntos", async () => {
-    const usuario = userEvent.setup();
     permisos.lista = ["mapas.ver"];
     render(
       <MemoryRouter>
@@ -223,12 +222,114 @@ describe("mapa con leyenda y filtros", () => {
     expect(rutas.some((ruta) => ruta.startsWith("/api/mapas/calor"))).toBe(true);
     expect(rutas.some((ruta) => ruta.startsWith("/api/mapas/puntos"))).toBe(false);
     expect(screen.getByRole("tab", { name: "Total" })).toHaveAttribute("aria-selected", "true");
-    expect(screen.getByRole("tab", { name: "Mora" })).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: "Mora (PAR 30)" })).toBeInTheDocument();
     expect(screen.getByRole("tab", { name: "Accesibilidad a crédito" })).toBeInTheDocument();
-    await usuario.click(screen.getByRole("tab", { name: "Mora" }));
-    expect(await screen.findByText(/no configurado/)).toBeInTheDocument();
-    expect(screen.getByText(/sintético/)).toBeInTheDocument();
-    const despues = api.mock.calls.map((llamada) => String(llamada[0]));
-    expect(despues.some((ruta) => ruta.includes("indicador=mora"))).toBe(true);
+  });
+
+  it("cambia de capa y actualiza la leyenda de Mora y Accesibilidad", async () => {
+    const usuario = userEvent.setup();
+    api.mockImplementation((ruta: string) => {
+      if (ruta.startsWith("/api/mapas/filtros")) {
+        return Promise.resolve({
+          propuesto: true,
+          version: "0.1.0-propuesto",
+          nota: "Propuesto.",
+          dominios: { provincia: ["Loja"], canton: ["Loja"], agencia: ["Agencia Centro"], zona: [] },
+        });
+      }
+      if (ruta.startsWith("/api/mapas/calor")) {
+        return Promise.resolve({
+          celdas: [{ longitud: -79.2, latitud: -3.99, peso: 2 }],
+          total_registros: 2,
+          version_datos: "abc123abc123",
+          leyenda,
+        });
+      }
+      if (ruta.startsWith("/api/mapas/resumen")) {
+        return Promise.resolve(resumen);
+      }
+      if (ruta.includes("indicador=mora")) {
+        return Promise.resolve({
+          celdas: [
+            {
+              longitud: -79.2,
+              latitud: -3.99,
+              peso: 10,
+              valor: 10,
+              sin_dato: false,
+              etiqueta: "10.00 %",
+              parroquia: "El Sagrario",
+            },
+            {
+              longitud: -79.19,
+              latitud: -3.98,
+              peso: 0,
+              valor: null,
+              sin_dato: true,
+              etiqueta: "Sin dato",
+              parroquia: "San Sebastian",
+            },
+          ],
+          leyenda: {
+            ...leyenda,
+            variable: "Mora (PAR 30)",
+            unidad: "porcentaje de la cartera de la zona",
+            significado: "PAR 30 por zona.",
+            sin_dato: "La cartera total es cero. No se muestra como 0 %.",
+            hay_sin_dato: true,
+            intervalos: [{ etiqueta: "Alto", desde: 10, hasta: 20, patron: "diagonal", significado: "Alto: de 10 a 20 %." }],
+          },
+          regla: "PAR 30 = (Vencido + NDI) / Cartera Total",
+          sintetico: false,
+          definicion: "PAR 30 por zona. Sin cartera es Sin dato, no 0 %.",
+        });
+      }
+      if (ruta.includes("indicador=acceso")) {
+        return Promise.resolve({
+          celdas: [
+            {
+              longitud: -79.2,
+              latitud: -3.99,
+              peso: 48.67,
+              valor: 48.67,
+              sin_dato: false,
+              etiqueta: "48.67",
+              parroquia: "El Sagrario",
+            },
+          ],
+          leyenda: {
+            ...leyenda,
+            variable: "Accesibilidad a crédito",
+            unidad: "índice de 0 a 100",
+            significado: "Promedio de captación, brecha INEC y distancia a agencia.",
+            sin_dato: "Falta un componente. No se muestra como índice 0.",
+            hay_sin_dato: false,
+            intervalos: [{ etiqueta: "Medio", desde: 25, hasta: 50, patron: "rayas", significado: "Medio: de 25 a 50." }],
+          },
+          regla: "Índice 0–100",
+          sintetico: false,
+          definicion: "Índice de accesibilidad a crédito de 0 a 100.",
+        });
+      }
+      return Promise.resolve({});
+    });
+    render(
+      <MemoryRouter>
+        <Mapa />
+      </MemoryRouter>,
+    );
+    expect(await screen.findByText(/registros por celda de 0,01 grados/)).toBeInTheDocument();
+    await usuario.click(screen.getByRole("tab", { name: "Mora (PAR 30)" }));
+    expect(await screen.findByText(/porcentaje de la cartera de la zona/)).toBeInTheDocument();
+    expect(screen.getByText(/No se muestra como 0 %/)).toBeInTheDocument();
+    expect(screen.getByText(/Hay zonas sin dato/)).toBeInTheDocument();
+    expect(screen.queryByText(/no configurado/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/sintético/)).not.toBeInTheDocument();
+    await usuario.click(screen.getByRole("tab", { name: "Accesibilidad a crédito" }));
+    expect(await screen.findByText(/índice de 0 a 100/)).toBeInTheDocument();
+    expect(screen.getByText(/Promedio de captación, brecha INEC y distancia a agencia/)).toBeInTheDocument();
+    const rutas = api.mock.calls.map((llamada) => String(llamada[0]));
+    expect(rutas.some((ruta) => ruta.includes("indicador=mora"))).toBe(true);
+    expect(rutas.some((ruta) => ruta.includes("indicador=acceso"))).toBe(true);
   });
 });

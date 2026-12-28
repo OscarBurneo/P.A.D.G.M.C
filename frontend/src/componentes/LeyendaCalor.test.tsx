@@ -40,4 +40,25 @@ describe("leyenda del calor", () => {
     expect(screen.getByText(/Esta selección no tiene celdas/)).toBeInTheDocument();
     expect(screen.getByText(/No hay intervalos numéricos/)).toBeInTheDocument();
   });
+
+  it("muestra el tratamiento de Sin dato cuando la capa lo declara", () => {
+    render(
+      <LeyendaCalor
+        leyenda={{
+          ...leyenda,
+          variable: "Mora (PAR 30)",
+          unidad: "porcentaje de la cartera de la zona",
+          sin_dato: "La cartera total es cero. No se muestra como 0 %.",
+          hay_sin_dato: true,
+        }}
+        zonasEnCero={[]}
+        ejemplo={false}
+      />,
+    );
+    expect(screen.getByText("Mora (PAR 30)")).toBeInTheDocument();
+    expect(screen.getByText(/porcentaje de la cartera de la zona/)).toBeInTheDocument();
+    expect(screen.getByText(/Sin dato\./)).toBeInTheDocument();
+    expect(screen.getByText(/No se muestra como 0 %/)).toBeInTheDocument();
+    expect(screen.getByText(/Hay zonas sin dato en esta selección/)).toBeInTheDocument();
+  });
 });

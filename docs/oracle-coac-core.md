@@ -140,3 +140,22 @@ Las pruebas de este corte no necesitan Oracle: usan un lector simulado.
 cd backend
 pytest tests/test_hu85_sincronizacion.py
 ```
+
+## Capas de Mora y Accesibilidad (HU-86)
+
+`/mapa` deja el calor sintético de Mora y de Accesibilidad a crédito. Las dos capas leen el corte de PostGIS y se agregan por `codigo_zona` (parroquia). `GET /api/dashboard/mapa?indicador=mora|acceso` no devuelve número de socio, cédula ni RUC.
+
+**Mora (PAR 30).** Por zona: `(suma saldo_vencido + suma saldo_ndi) / suma saldo_cartera`, en porcentaje. Si la cartera total es cero o no hay créditos, `valor` es `null` y la etiqueta es «Sin dato». Un 0 % solo aparece cuando hay cartera y el numerador es cero.
+
+**Accesibilidad a crédito.** Índice de 0 a 100. Cada componente se normaliza a 0–1 y el índice es `100 × (C1 + C2 + C3) / 3`:
+
+1. `C1` captación sin crédito: socios con ahorro o DPF activo y sin crédito vigente, dividido para los socios de la zona.
+2. `C2` brecha de penetración: `1 − min(1, socios / población INEC 2022)`.
+3. `C3` distancia a agencia: `min(1, km a la sucursal más cercana / 15)`.
+
+Un índice alto indica más oportunidad de colocar crédito. Si falta un componente, la zona es «Sin dato». La capa Total y la importación CSV/XLSX no cambian.
+
+```bash
+cd backend
+pytest tests/test_hu86_capas.py
+```

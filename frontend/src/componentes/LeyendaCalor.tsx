@@ -15,6 +15,8 @@ export type LeyendaCalorDatos = {
   ausencia_datos: boolean;
   intervalos: IntervaloLeyenda[];
   escala: string;
+  sin_dato?: string;
+  hay_sin_dato?: boolean;
 };
 
 const PATRON: Record<string, string> = {
@@ -69,6 +71,12 @@ export function LeyendaCalor({
         Ausencia de datos. {leyenda.ausencia}
         {leyenda.ausencia_datos ? " Esta selección no tiene celdas." : ""}
       </p>
+      {leyenda.sin_dato ? (
+        <p className={leyenda.hay_sin_dato ? "nota-sin-dato activa" : "nota-sin-dato"}>
+          <span className="muestra sin-dato" /> Sin dato. {leyenda.sin_dato}
+          {leyenda.hay_sin_dato ? " Hay zonas sin dato en esta selección." : ""}
+        </p>
+      ) : null}
       <p className="nota-capa">{leyenda.escala}</p>
     </div>
   );

@@ -12,7 +12,7 @@ import { cantonesDe, DesplegableFiltro } from "../componentes/DesplegableFiltro"
 import { Icono } from "../componentes/Icono";
 import { SelectorFecha } from "../componentes/SelectorFecha";
 import { LeyendaCalor, type LeyendaCalorDatos } from "../componentes/LeyendaCalor";
-import { MapaEcuador, type CapasMapa, type PuntoRegistro } from "../componentes/MapaEcuador";
+import { MapaEcuador, type CapasMapa, type CeldaCalor, type PuntoRegistro } from "../componentes/MapaEcuador";
 import { resumenProvinciaEjemplo } from "../datos/ejemplo";
 import { useEjemplo } from "../ejemplo";
 import {
@@ -46,7 +46,7 @@ type CatalogoFiltros = {
 };
 
 type Calor = {
-  celdas: { longitud: number; latitud: number; peso: number }[];
+  celdas: CeldaCalor[];
   total_registros: number;
   version_datos: string;
   leyenda: LeyendaCalorDatos;
@@ -67,7 +67,7 @@ export function Mapa() {
   const [params, setParams] = useSearchParams();
   const [territorio, setTerritorio] = useState<Territorio | null>(null);
   const [catalogo, setCatalogo] = useState<CatalogoFiltros | null>(null);
-  const [celdas, setCeldas] = useState<{ longitud: number; latitud: number; peso: number }[]>([]);
+  const [celdas, setCeldas] = useState<CeldaCalor[]>([]);
   const [puntos, setPuntos] = useState<PuntoRegistro[]>([]);
   const [puntosTruncados, setPuntosTruncados] = useState(false);
   const [leyenda, setLeyenda] = useState<LeyendaCalorDatos | null>(null);
@@ -82,10 +82,11 @@ export function Mapa() {
   const [registros, setRegistros] = useState(true);
   const [indicador, setIndicador] = useState<"total" | "mora" | "acceso">("total");
   const [capaIndicador, setCapaIndicador] = useState<{
-    celdas: { longitud: number; latitud: number; peso: number }[];
+    celdas: CeldaCalor[];
     leyenda: LeyendaCalorDatos;
     regla: string;
     sintetico: boolean;
+    definicion?: string;
   } | null>(null);
   const [agencias, setAgencias] = useState(true);
   const claveParametros = params.toString();
@@ -192,9 +193,9 @@ export function Mapa() {
     };
   }, [consultaDatos, indicador]);
 
-  const sintetico = indicador !== "total";
-  const celdasMapa = sintetico ? (capaIndicador?.celdas ?? []) : celdas;
-  const leyendaMapa = sintetico ? (capaIndicador?.leyenda ?? leyenda) : leyenda;
+  const capaReal = indicador !== "total";
+  const celdasMapa = capaReal ? (capaIndicador?.celdas ?? []) : celdas;
+  const leyendaMapa = capaReal ? (capaIndicador?.leyenda ?? null) : leyenda;
   const capas = useMemo<CapasMapa>(
     () => ({ densidad, registros: vePuntos && registros, agencias }),
     [agencias, densidad, registros, vePuntos],
@@ -413,7 +414,7 @@ export function Mapa() {
           {(
             [
               ["total", "Total"],
-              ["mora", "Mora"],
+              ["mora", "Mora (PAR 30)"],
               ["acceso", "Accesibilidad a crédito"],
             ] as const
           ).map(([codigo, etiqueta]) => (
@@ -428,13 +429,18 @@ export function Mapa() {
             </button>
           ))}
         </div>
-        {sintetico ? (
-          <p className="aviso">Regla: no configurado. El calor es sintético y se muestra como ejemplo, a partir de los registros aceptados.</p>
+        {capaReal ? (
+          <p className="aviso">
+            {capaIndicador?.definicion ??
+              (indicador === "mora"
+                ? "PAR 30 por zona con la cartera sincronizada. Una zona sin cartera se muestra como Sin dato, no como 0 %."
+                : "Índice de accesibilidad a crédito de 0 a 100. Una zona sin componentes suficientes se muestra como Sin dato.")}
+          </p>
         ) : null}
         <MapaEcuador
           modo="calor"
           capas={capas}
-          ejemplo={vistaEjemplo}
+          ejemplo={vistaEjemplo && !capaReal}
           celdas={celdasMapa}
           puntos={puntos}
           provincia={elegida?.es_galapagos ? null : foco}
@@ -508,7 +514,11 @@ export function Mapa() {
         <p>
           <span className="muestra seleccion" /> Provincia seleccionada
         </p>
-        <LeyendaCalor leyenda={leyendaMapa} zonasEnCero={resumen?.zonas_en_cero ?? []} ejemplo={vistaEjemplo || sintetico} />
+        <LeyendaCalor
+          leyenda={leyendaMapa}
+          zonasEnCero={capaReal ? [] : (resumen?.zonas_en_cero ?? [])}
+          ejemplo={vistaEjemplo && !capaReal}
+        />
       </div>
       {territorio ? (
         <p className="nota span-leyenda">
