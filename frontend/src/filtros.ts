@@ -121,6 +121,29 @@ export function quitarCampo(borrador: BorradorFiltros, campo: string): BorradorF
   return borrador;
 }
 
+const CLAVES_FILTRO_COMPARTIDO = [
+  "zona",
+  "provincia",
+  "attr_provincia",
+  "attr_canton",
+  "attr_agencia",
+  "fecha_desde",
+  "fecha_hasta",
+  "q",
+] as const;
+
+/** Conserva los filtros del mapa al pasar entre `/mapa` y el Dashboard. */
+export function consultaCompartida(params: URLSearchParams): string {
+  const siguientes = new URLSearchParams();
+  for (const clave of CLAVES_FILTRO_COMPARTIDO) {
+    for (const valor of params.getAll(clave)) {
+      siguientes.append(clave, valor);
+    }
+  }
+  const texto = siguientes.toString();
+  return texto ? `?${texto}` : "";
+}
+
 export function hayFiltros(borrador: BorradorFiltros): boolean {
   return Boolean(
     borrador.zonas.length ||

@@ -359,6 +359,33 @@ COALESCE(
 """
 
 
+def predicado_zona(
+    seleccion: Seleccion,
+    *,
+    incluir_agencia: bool,
+    incluir_fecha: bool,
+) -> tuple[str, dict[str, object]]:
+    """Filtro geográfico de zonas COAC. Lo reutilizan las capas y los KPI del Dashboard."""
+
+    return _predicado_zona(
+        seleccion,
+        incluir_agencia=incluir_agencia,
+        incluir_fecha=incluir_fecha,
+    )
+
+
+def predicado_cartera(seleccion: Seleccion) -> tuple[str, dict[str, object]]:
+    """Filtro de cartera COAC (agencia y fecha de corte)."""
+
+    return _predicado_cartera(seleccion)
+
+
+def exigir_sin_datos_personales(cuerpo: object) -> None:
+    """La respuesta agregada no puede incluir cédula, RUC ni identificadores de socio."""
+
+    _exigir_sin_datos_personales(cuerpo)
+
+
 def _predicado_zona(
     seleccion: Seleccion,
     *,

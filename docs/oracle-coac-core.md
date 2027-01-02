@@ -159,3 +159,27 @@ Un índice alto indica más oportunidad de colocar crédito. Si falta un compone
 cd backend
 pytest tests/test_hu86_capas.py
 ```
+
+## KPI del Dashboard (HU-88)
+
+`GET /api/dashboard/indicadores` usa los mismos filtros que `/mapa` (`zona`, `provincia`, `canton`, `agencia`, `fecha_desde`, `fecha_hasta`) y lee el corte sincronizado. No incluye cédula, RUC ni número de socio.
+
+| KPI | Fórmula | Sin dato |
+| --- | --- | --- |
+| PAR 30 (3.4) | `(Vencido + NDI) / Cartera Total`, la misma función `par_30` de HU-86 | Sin créditos o cartera total ≤ 0 |
+| Captaciones ahorros (3.6) | Suma de `saldo_ahorros` | Sin socios en el filtro |
+| Captaciones DPF (3.6) | Suma de `monto_dpf` | Sin socios en el filtro |
+| Cartera Total (3.1) | Suma de `saldo_cartera` | Sin créditos |
+| Microcrédito (3.2–3.3) | Suma de `saldo_cartera` con `tipo_credito` Microcrédito | Sin créditos. Si hay cartera y no hay microcrédito, el valor es 0 |
+| Mujeres con crédito (3.8) | Socias (`genero` F / femenino / mujer) con `tiene_credito_vigente = S` | Sin socios o sin género informado |
+| Mujeres con capacitación (3.8) | Socias con `recibio_capacitacion = S` | Sin socios, sin género o sin datos de capacitación. No se inventan valores |
+| Cumplimiento de visitas | Visitas con `resultado` distinto de `No ubicado` / total de visitas | Sin visitas |
+| Conversión de visitas | Visitas con `resultado` `Colocación` o `Colocado`, o `monto_colocado > 0`, / total de visitas | Sin visitas |
+| Días desde la última visita | Fecha de referencia − máxima `fecha_visita` | Sin visitas |
+
+Un cero real (hay base de cálculo y el numerador es cero) se muestra como 0, no como «Sin dato».
+
+```bash
+cd backend
+pytest tests/test_hu88_indicadores.py
+```

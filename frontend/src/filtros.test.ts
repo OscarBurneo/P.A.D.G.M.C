@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { borradorDesdeParametros, consultaApi, hayFiltros, quitarCampo, restablecerParametros } from "./filtros";
+import {
+  borradorDesdeParametros,
+  consultaApi,
+  consultaCompartida,
+  hayFiltros,
+  quitarCampo,
+  restablecerParametros,
+} from "./filtros";
 
 describe("filtros del mapa", () => {
   it("traduce el foco de provincia a la zona de la API y combina con Y", () => {
@@ -18,5 +25,10 @@ describe("filtros del mapa", () => {
     expect(limpios.get("fecha_desde")).toBeNull();
     expect(limpios.get("q")).toBe("oro");
     expect(hayFiltros(quitarCampo(borradorDesdeParametros(params), "zona"))).toBe(true);
+  });
+
+  it("comparte los filtros del mapa con el dashboard", () => {
+    const params = new URLSearchParams("zona=loja&attr_provincia=Loja&fecha_desde=2024-01-01&q=loja");
+    expect(consultaCompartida(params)).toBe("?zona=loja&attr_provincia=Loja&fecha_desde=2024-01-01&q=loja");
   });
 });

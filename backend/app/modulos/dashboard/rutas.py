@@ -7,6 +7,7 @@ from starlette.datastructures import QueryParams
 from app.dependencias import exige, obtener_db
 from app.errores import ErrorAplicacion
 from app.modelos import Usuario
+from app.modulos.dashboard.indicadores import indicadores
 from app.modulos.dashboard.servicio import resumen
 from app.modulos.mapas.capas import capa_indicador
 from app.modulos.mapas.consulta import calor
@@ -22,6 +23,15 @@ def resumen_dashboard(
     db: Session = Depends(obtener_db),
 ) -> dict:
     return resumen(db, interpretar(request.query_params, db))
+
+
+@router.get("/indicadores")
+def indicadores_dashboard(
+    request: Request,
+    _: Usuario = Depends(exige("mapas.ver")),
+    db: Session = Depends(obtener_db),
+) -> dict:
+    return indicadores(db, interpretar(request.query_params, db))
 
 
 @router.get("/mapa")

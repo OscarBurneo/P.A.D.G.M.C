@@ -3,6 +3,7 @@ import { NavLink, useLocation, useSearchParams } from "react-router-dom";
 import { Icono } from "./componentes/Icono";
 import { Logo } from "./componentes/Logo";
 import { useEjemplo } from "./ejemplo";
+import { consultaCompartida } from "./filtros";
 import { type FocoZona, useFoco } from "./foco";
 import { formatoCoordenadas, iniciales } from "./formato";
 import { useMarca } from "./marca";
@@ -103,6 +104,11 @@ export function Disposicion({ children }: { children: ReactNode }) {
   function consultaDe(ruta: string) {
     if (ubicacion.pathname === ruta) {
       return ubicacion.search;
+    }
+    const comparteFiltros =
+      (ruta === "/" || ruta === "/mapa") && (ubicacion.pathname === "/" || ubicacion.pathname === "/mapa");
+    if (comparteFiltros) {
+      return consultaCompartida(params);
     }
     const q = params.get("q");
     return q ? `?q=${encodeURIComponent(q)}` : "";

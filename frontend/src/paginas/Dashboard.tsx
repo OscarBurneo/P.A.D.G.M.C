@@ -14,7 +14,7 @@ import {
   type BorradorFiltros,
   type FiltroActivo,
 } from "../filtros";
-import { formatoEntero, formatoNumero } from "../formato";
+import { formatoEntero, formatoNumero, textoKpi } from "../formato";
 import { PERIODOS, rangoPeriodo } from "../periodos";
 
 type PuntoTendencia = {
@@ -27,6 +27,67 @@ type PuntoTendencia = {
 };
 
 type Barra = { nombre: string; registros: number };
+
+type KpiNegocio = {
+  valor: number | null;
+  sin_dato: boolean;
+  etiqueta: string;
+  unidad: string;
+  formula: string;
+  motivo: string | null;
+};
+
+type PuntoSerieKpi = {
+  periodo: string;
+  etiqueta: string;
+  valor: number | null;
+  sin_dato: boolean;
+};
+
+type IndicadoresDashboard = {
+  filtros_activos: FiltroActivo[];
+  kpis: {
+    par_30: KpiNegocio;
+    captaciones_ahorros: KpiNegocio;
+    captaciones_dpf: KpiNegocio;
+    cartera_total: KpiNegocio;
+    microcredito: KpiNegocio;
+    mujeres_con_credito: KpiNegocio;
+    mujeres_con_capacitacion: KpiNegocio;
+    cumplimiento_visitas: KpiNegocio;
+    conversion_visitas: KpiNegocio;
+    dias_ultima_visita: KpiNegocio;
+  };
+  series: {
+    par_30: PuntoSerieKpi[];
+    cartera_total: PuntoSerieKpi[];
+    microcredito: PuntoSerieKpi[];
+    captaciones_ahorros: PuntoSerieKpi[];
+    captaciones_dpf: PuntoSerieKpi[];
+    mujeres_con_credito: PuntoSerieKpi[];
+    mujeres_con_capacitacion: PuntoSerieKpi[];
+    cumplimiento_visitas: PuntoSerieKpi[];
+    conversion_visitas: PuntoSerieKpi[];
+    dias_ultima_visita: PuntoSerieKpi[];
+  };
+  nota?: string;
+};
+
+const TARJETAS_NEGOCIO: { clave: keyof IndicadoresDashboard["kpis"]; titulo: string }[] = [
+  { clave: "par_30", titulo: "PAR 30" },
+  { clave: "captaciones_ahorros", titulo: "Captaciones de ahorros" },
+  { clave: "captaciones_dpf", titulo: "Captaciones DPF" },
+  { clave: "cartera_total", titulo: "Cartera total" },
+  { clave: "microcredito", titulo: "Microcrédito" },
+  { clave: "mujeres_con_credito", titulo: "Mujeres con crédito" },
+  { clave: "mujeres_con_capacitacion", titulo: "Mujeres con capacitación" },
+];
+
+const TARJETAS_VISITAS: { clave: keyof IndicadoresDashboard["kpis"]; titulo: string }[] = [
+  { clave: "cumplimiento_visitas", titulo: "Cumplimiento de visitas" },
+  { clave: "conversion_visitas", titulo: "Conversión de visitas" },
+  { clave: "dias_ultima_visita", titulo: "Días desde la última visita" },
+];
 
 type ResumenDashboard = {
   vacio: boolean;
@@ -61,9 +122,10 @@ export function Dashboard() {
   const [params, setParams] = useSearchParams();
   const [dominios, setDominios] = useState<DominiosFiltro | null>(null);
   const [resumen, setResumen] = useState<ResumenDashboard | null>(null);
+  const [indicadores, setIndicadores] = useState<IndicadoresDashboard | null>(null);
   const [error, setError] = useState("");
   const filtros = useMemo(() => borradorDesdeParametros(params), [params]);
-  const consulta = useMemo(() => consultaApi({ ...filtros, zonas: [] }), [filtros]);
+  const consulta = useMemo(() => consultaApi(filtros), [filtros]);
 
   useEffect(() => {
     void api<{ dominios: DominiosFiltro }>("/api/mapas/filtros")
@@ -73,10 +135,14 @@ export function Dashboard() {
 
   useEffect(() => {
     let vivo = true;
-    void api<ResumenDashboard>(`/api/dashboard/resumen${consulta}`)
-      .then((respuesta) => {
+    void Promise.all([
+      api<ResumenDashboard>(`/api/dashboard/resumen${consulta}`),
+      api<IndicadoresDashboard>(`/api/dashboard/indicadores${consulta}`),
+    ])
+      .then(([respuesta, kpi]) => {
         if (vivo) {
           setResumen(respuesta);
+          setIndicadores(kpi?.kpis && "par_30" in kpi.kpis ? kpi : null);
           setError("");
         }
       })
@@ -85,6 +151,7 @@ export function Dashboard() {
           return;
         }
         setResumen(null);
+        setIndicadores(null);
         setError(causa instanceof Error ? causa.message : "No se pudo leer el dashboard.");
       });
     return () => {
@@ -136,6 +203,13 @@ export function Dashboard() {
         })}
       </div>
       <section className="barra-filtros" aria-label="Filtros del dashboard">
+        <DesplegableFiltro
+          etiqueta="Zona geográfica"
+          multiple
+          opciones={(dominios?.zona ?? []).map((item) => ({ valor: item.codigo, etiqueta: item.nombre }))}
+          seleccionados={filtros.zonas}
+          onChange={(valores) => aplicar({ zonas: valores })}
+        />
         <DesplegableFiltro
           etiqueta="Provincia"
           multiple
@@ -193,6 +267,40 @@ export function Dashboard() {
         </ul>
       ) : null}
       {!resumen ? <p className="estado">Cargando el dashboard…</p> : null}
+      {indicadores?.kpis ? (
+        <>
+          <section className="kpis kpis-negocios" aria-label="KPI prioritarios de Negocios">
+            {TARJETAS_NEGOCIO.map((tarjeta) => (
+              <TarjetaKpi key={tarjeta.clave} titulo={tarjeta.titulo} kpi={indicadores.kpis[tarjeta.clave]} />
+            ))}
+          </section>
+          <section className="kpis" aria-label="Visitas de campo">
+            {TARJETAS_VISITAS.map((tarjeta) => (
+              <TarjetaKpi key={tarjeta.clave} titulo={tarjeta.titulo} kpi={indicadores.kpis[tarjeta.clave]} />
+            ))}
+          </section>
+          {indicadores.kpis.mujeres_con_capacitacion.sin_dato && indicadores.kpis.mujeres_con_capacitacion.motivo ? (
+            <p className="aviso">{indicadores.kpis.mujeres_con_capacitacion.motivo}</p>
+          ) : null}
+          <div className="series-kpi">
+            <SerieKpi titulo="PAR 30" puntos={indicadores.series.par_30} unidad="%" />
+            <SerieKpi titulo="Cartera total" puntos={indicadores.series.cartera_total} unidad="USD" />
+            <SerieKpi titulo="Microcrédito" puntos={indicadores.series.microcredito} unidad="USD" />
+            <SerieKpi titulo="Captaciones de ahorros" puntos={indicadores.series.captaciones_ahorros} unidad="USD" />
+            <SerieKpi titulo="Captaciones DPF" puntos={indicadores.series.captaciones_dpf} unidad="USD" />
+            <SerieKpi titulo="Mujeres con crédito" puntos={indicadores.series.mujeres_con_credito} unidad="socias" />
+            <SerieKpi
+              titulo="Mujeres con capacitación"
+              puntos={indicadores.series.mujeres_con_capacitacion}
+              unidad="socias"
+            />
+            <SerieKpi titulo="Cumplimiento de visitas" puntos={indicadores.series.cumplimiento_visitas} unidad="%" />
+            <SerieKpi titulo="Conversión de visitas" puntos={indicadores.series.conversion_visitas} unidad="%" />
+            <SerieKpi titulo="Días desde la última visita" puntos={indicadores.series.dias_ultima_visita} unidad="días" />
+          </div>
+          {indicadores.nota ? <p className="nota-capa">{indicadores.nota}</p> : null}
+        </>
+      ) : null}
       {resumen?.vacio ? <p className="aviso">No hay registros aceptados para esta selección.</p> : null}
       {resumen && !resumen.vacio ? (
         <>
@@ -440,6 +548,56 @@ function ListaBarras({
             </li>
           ))}
         </ul>
+      )}
+    </section>
+  );
+}
+
+function TarjetaKpi({ titulo, kpi }: { titulo: string; kpi: KpiNegocio }) {
+  return (
+    <article className={kpi.sin_dato ? "sin-dato" : undefined}>
+      <span>{titulo}</span>
+      <strong>{textoKpi(kpi)}</strong>
+      <p>{kpi.sin_dato ? (kpi.motivo ?? "Sin dato para el filtro activo") : kpi.formula}</p>
+    </article>
+  );
+}
+
+function SerieKpi({ titulo, puntos, unidad }: { titulo: string; puntos: PuntoSerieKpi[]; unidad: string }) {
+  const datos = puntos.map((punto) => ({
+    ...punto,
+    valor: punto.sin_dato ? null : punto.valor,
+  }));
+  return (
+    <section className="panel panel-dashboard" aria-label={`Serie de ${titulo}`}>
+      <div className="panel-title compact">
+        <div>
+          <span>Serie</span>
+          <h2>{titulo}</h2>
+        </div>
+      </div>
+      {datos.length === 0 ? (
+        <p>Sin dato</p>
+      ) : (
+        <div className="grafico-linea">
+          <ResponsiveContainer width="100%" height={220}>
+            <LineChart data={datos} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
+              <CartesianGrid stroke="#D6E8F0" vertical={false} />
+              <XAxis dataKey="etiqueta" tick={{ fill: "#668397", fontSize: 12 }} axisLine={false} tickLine={false} />
+              <YAxis tick={{ fill: "#668397", fontSize: 12 }} axisLine={false} tickLine={false} width={48} />
+              <Tooltip />
+              <Line
+                type="monotone"
+                dataKey="valor"
+                name={`${titulo} (${unidad})`}
+                stroke="#003B68"
+                strokeWidth={2.5}
+                dot={{ r: 3 }}
+                connectNulls={false}
+              />
+            </LineChart>
+          </ResponsiveContainer>
+        </div>
       )}
     </section>
   );

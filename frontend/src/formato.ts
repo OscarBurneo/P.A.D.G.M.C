@@ -9,6 +9,29 @@ export function formatoNumero(valor: number) {
   return numero.format(valor);
 }
 
+export function formatoMonto(valor: number) {
+  return valor.toLocaleString("es-EC", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
+export function textoKpi(kpi: { sin_dato: boolean; valor: number | null; unidad: string; etiqueta?: string }) {
+  if (kpi.sin_dato || kpi.valor === null) {
+    return "Sin dato";
+  }
+  if (kpi.etiqueta) {
+    return kpi.etiqueta;
+  }
+  if (kpi.unidad === "%") {
+    return `${kpi.valor.toLocaleString("es-EC", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} %`;
+  }
+  if (kpi.unidad === "USD") {
+    return formatoMonto(kpi.valor);
+  }
+  if (kpi.unidad === "días") {
+    return `${formatoEntero(kpi.valor)} días`;
+  }
+  return formatoEntero(kpi.valor);
+}
+
 export function textoDensidadKm2(valor: number | null | undefined) {
   if (valor === null || valor === undefined) {
     return "";
