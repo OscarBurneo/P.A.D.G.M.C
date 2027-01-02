@@ -74,8 +74,8 @@ def test_avisos_y_mapa_sintetico(admin: TestClient) -> None:
     assert tarjeta["fecha"]
     mapa = admin.get("/api/dashboard/mapa", params={"indicador": "mora"})
     assert mapa.status_code == 200, mapa.text
-    assert mapa.json()["regla"] == "no configurado"
-    assert mapa.json()["sintetico"] is True
+    assert mapa.json()["sintetico"] is False
+    assert mapa.json()["regla"] == "PAR 30 = (Vencido + NDI) / Cartera Total"
     assert "identificador_socio" not in mapa.text
     total = admin.get("/api/dashboard/mapa", params={"indicador": "total"})
     assert total.json()["sintetico"] is False

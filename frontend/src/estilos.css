@@ -847,8 +847,13 @@ a.ranking-fila:hover { border-color: var(--blue-medium); }
   background-image: repeating-linear-gradient(45deg, #003b68 0 1px, transparent 1px 5px);
 }
 .tramo.solido i { background-color: #d67a00; }
-.nota-cero, .nota-ausencia { font-size: 13px; }
-.nota-cero.activa, .nota-ausencia.activa { font-weight: 800; }
+.nota-cero, .nota-ausencia, .nota-sin-dato { font-size: 13px; }
+.nota-cero.activa, .nota-ausencia.activa, .nota-sin-dato.activa { font-weight: 800; }
+.muestra.sin-dato { background: #8fb0c6; border: 1px dashed #003b68; }
+.tramo.sin-dato i {
+  background-color: #8fb0c6;
+  background-image: repeating-linear-gradient(45deg, #003b68 0 1px, transparent 1px 4px);
+}
 .filtros-activos { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0; padding: 0; list-style: none; }
 .chip-filtro {
   display: flex;

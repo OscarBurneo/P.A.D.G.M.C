@@ -30,6 +30,20 @@ export type PuntoRegistro = {
   fecha: string;
 };
 
+export type CeldaCalor = {
+  longitud: number;
+  latitud: number;
+  peso: number;
+  valor?: number | null;
+  sin_dato?: boolean;
+  etiqueta?: string;
+  tramo?: string;
+  parroquia?: string;
+  canton?: string;
+  provincia?: string;
+  codigo_zona?: string;
+};
+
 type Modo = "calor" | "puntos";
 
 export type CapasMapa = {
@@ -113,7 +127,7 @@ export function MapaEcuador({
   modo?: Modo;
   capas?: CapasMapa;
   ejemplo: boolean;
-  celdas?: { longitud: number; latitud: number; peso: number }[];
+  celdas?: CeldaCalor[];
   puntos?: PuntoRegistro[];
   provincia: string | null;
   onProvincia?: (codigo: string) => void;
@@ -254,6 +268,7 @@ export function MapaEcuador({
         },
       });
       mapa.addSource("muestras", { type: "geojson", data: VACIO });
+      mapa.addSource("zonas-indicador", { type: "geojson", data: VACIO });
       mapa.addSource("usuario", { type: "geojson", data: VACIO });
       mapa.addLayer({
         id: "usuario-precision",
@@ -391,6 +406,52 @@ export function MapaEcuador({
           "circle-stroke-color": "#003B68",
         },
       });
+      mapa.addLayer({
+        id: "zonas-indicador",
+        type: "circle",
+        source: "zonas-indicador",
+        layout: { visibility: "none" },
+        paint: {
+          "circle-radius": 10,
+          "circle-color": [
+            "match",
+            ["get", "tramo"],
+            "sin_dato",
+            "#8FB0C6",
+            "bajo",
+            "#5EA9D2",
+            "medio",
+            "#FFE28C",
+            "alto",
+            "#FFCB35",
+            "#D67A00",
+          ],
+          "circle-stroke-width": 2,
+          "circle-stroke-color": "#003B68",
+          "circle-opacity": 0.92,
+        },
+      });
+      const popupZona = new maplibregl.Popup({ closeButton: false, closeOnClick: false, offset: 8 });
+      mapa.on("mousemove", "zonas-indicador", (evento) => {
+        const propiedades = evento.features?.[0]?.properties;
+        if (!propiedades || !evento.lngLat) {
+          return;
+        }
+        const nodo = document.createElement("div");
+        const titulo = document.createElement("strong");
+        titulo.textContent = String(propiedades.parroquia || propiedades.codigo_zona || "Zona");
+        const detalle = document.createElement("div");
+        detalle.textContent = String(propiedades.etiqueta || (propiedades.sin_dato ? "Sin dato" : ""));
+        nodo.append(titulo, detalle);
+        popupZona.setLngLat(evento.lngLat).setDOMContent(nodo).addTo(mapa);
+      });
+      mapa.on("mouseleave", "zonas-indicador", () => {
+        popupZona.remove();
+        mapa.getCanvas().style.cursor = "";
+      });
+      mapa.on("mouseenter", "zonas-indicador", () => {
+        mapa.getCanvas().style.cursor = "pointer";
+      });
       mapa.on("click", (evento) => {
         if (onMarcarRef.current && evento.lngLat) {
           onMarcarRef.current(evento.lngLat.lng, evento.lngLat.lat);
@@ -410,6 +471,10 @@ export function MapaEcuador({
       });
       const popup = new maplibregl.Popup({ closeButton: false, closeOnClick: false, offset: 8 });
       mapa.on("mousemove", "relleno", (evento) => {
+        if (mapa.getLayer("zonas-indicador") && mapa.queryRenderedFeatures(evento.point, { layers: ["zonas-indicador"] }).length) {
+          popup.remove();
+          return;
+        }
         const propiedades = evento.features?.[0]?.properties;
         if (!propiedades || !evento.lngLat) {
           return;
@@ -464,11 +529,13 @@ export function MapaEcuador({
       };
       (mapa.getSource("provincias") as maplibregl.GeoJSONSource | undefined)?.setData(coleccion);
       const reales = celdas.length > 0;
-      const maximo = Math.max(1, ...celdas.map((celda) => celda.peso));
-      const muestras: FeatureCollection = reales
+      const celdasCalor = celdas.filter((celda) => !celda.sin_dato);
+      const indicadores = celdas.filter((celda) => celda.etiqueta !== undefined || celda.sin_dato !== undefined);
+      const maximo = Math.max(1, ...celdasCalor.map((celda) => celda.peso));
+      const muestras: FeatureCollection = celdasCalor.length > 0
         ? {
             type: "FeatureCollection",
-            features: celdas.map((celda) => ({
+            features: celdasCalor.map((celda) => ({
               type: "Feature",
               properties: { peso: celda.peso / maximo },
               geometry: { type: "Point", coordinates: [celda.longitud, celda.latitud] },
@@ -488,6 +555,22 @@ export function MapaEcuador({
             }
           : VACIO;
       (mapa.getSource("muestras") as maplibregl.GeoJSONSource | undefined)?.setData(muestras);
+      const zonasIndicador: FeatureCollection = {
+        type: "FeatureCollection",
+        features: indicadores.map((celda) => ({
+          type: "Feature",
+          properties: {
+            peso: celda.peso,
+            sin_dato: Boolean(celda.sin_dato),
+            tramo: celda.sin_dato ? "sin_dato" : (celda.tramo ?? "bajo"),
+            etiqueta: celda.etiqueta ?? (celda.sin_dato ? "Sin dato" : ""),
+            parroquia: celda.parroquia ?? "",
+            codigo_zona: celda.codigo_zona ?? "",
+          },
+          geometry: { type: "Point", coordinates: [celda.longitud, celda.latitud] },
+        })),
+      };
+      (mapa.getSource("zonas-indicador") as maplibregl.GeoJSONSource | undefined)?.setData(zonasIndicador);
       const registrosReales: FeatureCollection = {
         type: "FeatureCollection",
         features: puntos.map((punto) => ({
@@ -546,9 +629,12 @@ export function MapaEcuador({
           : [],
       };
       (mapa.getSource("marcador-socio") as maplibregl.GeoJSONSource | undefined)?.setData(socio);
-      mapa.setLayoutProperty("calor", "visibility", densidad && (reales || ejemplo) ? "visible" : "none");
+      mapa.setLayoutProperty("calor", "visibility", densidad && (celdasCalor.length > 0 || ejemplo) ? "visible" : "none");
       mapa.setLayoutProperty("puntos", "visibility", registros && puntos.length > 0 ? "visible" : "none");
       mapa.setLayoutProperty("circulos", "visibility", !reales && ejemplo && registros ? "visible" : "none");
+      if (mapa.getLayer("zonas-indicador")) {
+        mapa.setLayoutProperty("zonas-indicador", "visibility", indicadores.length > 0 ? "visible" : "none");
+      }
       mapa.setPaintProperty("relleno", "fill-color", agencias ? RELLENO_CON_AGENCIA : RELLENO_SIN_CAPA);
       mapa.setPaintProperty("linea", "line-color", agencias ? LINEA_CON_AGENCIA : LINEA_SIN_CAPA);
       mapa.removeFeatureState({ source: "provincias" });
@@ -563,7 +649,12 @@ export function MapaEcuador({
       }
     };
     const intentar = () => {
-      if (!mapa.getSource("provincias") || !mapa.getSource("muestras") || !mapa.getSource("registros")) {
+      if (
+        !mapa.getSource("provincias") ||
+        !mapa.getSource("muestras") ||
+        !mapa.getSource("registros") ||
+        !mapa.getSource("zonas-indicador")
+      ) {
         return;
       }
       aplicar();
