@@ -867,7 +867,7 @@ a.ranking-fila:hover { border-color: var(--blue-medium); }
 .dashboard { display: grid; gap: 16px; }
 .barra-filtros {
   display: grid;
-  grid-template-columns: repeat(5, minmax(140px, 1fr));
+  grid-template-columns: repeat(6, minmax(140px, 1fr));
   gap: 12px;
   padding: 14px 16px;
   background: white;
@@ -875,6 +875,9 @@ a.ranking-fila:hover { border-color: var(--blue-medium); }
   border-radius: 16px;
 }
 .kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+.kpis-negocios { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.kpis article.sin-dato strong { color: var(--muted); font-size: 22px; }
+.series-kpi { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
 .kpis article {
   background: white;
   border: 1px solid var(--line);
@@ -1685,6 +1688,8 @@ caption { text-align: left; font-weight: 800; color: var(--navy); padding: 0.4re
 @media (max-width: 860px) {
   .barra-filtros,
   .kpis,
+  .kpis-negocios,
+  .series-kpi,
   .dos-paneles { grid-template-columns: 1fr; }
   .barras button { grid-template-columns: minmax(0, 1fr); }
   .summary-layout,

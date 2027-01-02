@@ -38,7 +38,7 @@ python herramientas/generar_datos_sinteticos.py
 
 ## Sprint 5
 
-HU-84 (PDGMC-101) simula la base Oracle `COAC_CORE` y carga un dataset híbrido limpio. HU-85 (PDGMC-102) sincroniza las cuatro vistas de solo lectura hacia PostGIS. HU-86 (PDGMC-103) reemplaza el calor sintético de Mora (PAR 30) y Accesibilidad a crédito en `/mapa` con ese corte. El perfil Compose `oracle` es opcional: un `up` sin ese perfil no cambia. El detalle está en [`docs/oracle-coac-core.md`](docs/oracle-coac-core.md).
+HU-84 (PDGMC-101) simula la base Oracle `COAC_CORE` y carga un dataset híbrido limpio. HU-85 (PDGMC-102) sincroniza las cuatro vistas de solo lectura hacia PostGIS. HU-86 (PDGMC-103) reemplaza el calor sintético de Mora (PAR 30) y Accesibilidad a crédito en `/mapa` con ese corte. HU-88 (PDGMC-105) muestra en el Dashboard los KPI prioritarios de Negocios y las métricas de visitas de campo, con los mismos filtros del mapa. El perfil Compose `oracle` es opcional: un `up` sin ese perfil no cambia. El detalle está en [`docs/oracle-coac-core.md`](docs/oracle-coac-core.md).
 
 ```bash
 docker compose --env-file .env -f infra/docker-compose.yml --profile oracle up --build

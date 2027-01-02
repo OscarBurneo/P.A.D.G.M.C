@@ -4,7 +4,7 @@ Equivalencia de numeración: Sprint 0 del backlog = Sprint 1 de Jira; Sprints 1 
 
 P.A.D.G.M.C es un monolito modular en un solo repositorio. Un proceso FastAPI atiende la API, React muestra las vistas y PostgreSQL 16 con PostGIS guarda los datos. No hay un bus de eventos ni un worker en este sprint: la visión los deja para cuando existan importaciones largas. La predicción queda fuera del MVP.
 
-HU-84 añade un Oracle Free opcional (`COAC_CORE`) para laboratorio. No sustituye a PostGIS. El perfil Compose `oracle` crea 7 tablas y 4 vistas de solo lectura. El script `herramientas/cargar_dataset_coac.py` anonimiza captaciones o genera un padrón sintético, y puede cargar Oracle con `oracledb` en modo thin. HU-85 lee esas vistas con `COAC_LECTURA` y las sincroniza hacia PostGIS de forma idempotente. HU-86 calcula en `/mapa` las capas de Mora (PAR 30) y Accesibilidad a crédito sobre ese corte. El detalle está en [`oracle-coac-core.md`](oracle-coac-core.md).
+HU-84 añade un Oracle Free opcional (`COAC_CORE`) para laboratorio. No sustituye a PostGIS. El perfil Compose `oracle` crea 7 tablas y 4 vistas de solo lectura. El script `herramientas/cargar_dataset_coac.py` anonimiza captaciones o genera un padrón sintético, y puede cargar Oracle con `oracledb` en modo thin. HU-85 lee esas vistas con `COAC_LECTURA` y las sincroniza hacia PostGIS de forma idempotente. HU-86 calcula en `/mapa` las capas de Mora (PAR 30) y Accesibilidad a crédito sobre ese corte. HU-88 muestra en el Dashboard los KPI prioritarios de Negocios y de visitas de campo con los mismos filtros del mapa. El detalle está en [`oracle-coac-core.md`](oracle-coac-core.md).
 
 El sistema de referencia propuesto es WGS 84, EPSG:4326 (RNF-30, pendiente de confirmar con la fuente real). En geometría el orden es longitud, latitud (`ST_MakePoint(longitud, latitud)`). En los formularios futuros el orden será latitud, longitud.
 
@@ -24,7 +24,7 @@ Cada módulo habla con los demás por funciones Python y por las rutas HTTP de a
 | `ubicaciones` | Conteo de lo aceptado, `POST /api/ubicaciones` con la validación de HU-05, listado `GET /api/ubicaciones/registros` y detalle `GET /api/ubicaciones/{id}/detalle` | El detalle exige `mapas.detalle` |
 | `socios` | `GET /api/socios/catalogo`, `GET /api/socios/provincia`, `GET /api/socios/recientes`, `POST /api/socios` y `DELETE /api/socios/{id}` | Ficha de potencial socio (HU-83). Alta, recientes y baja exigen `registros.crear` |
 | `avisos` | `GET /api/avisos` | Avisos de lotes completados, finalizados con errores o cancelados (HU-17). El estado leído se guarda en el navegador |
-| `dashboard` | `GET /api/dashboard/resumen` y `GET /api/dashboard/mapa` | Indicadores del inicio. Mora y acceso usan el corte COAC (HU-86) |
+| `dashboard` | `GET /api/dashboard/resumen`, `GET /api/dashboard/indicadores` y `GET /api/dashboard/mapa` | Indicadores del inicio. Mora y acceso usan el corte COAC (HU-86). HU-88 agrega PAR 30, captaciones, cartera, mujeres y visitas |
 | `importaciones` | Carga, mapeo, publicación, cancelación, retiro e historial | Entregado con contrato propuesto |
 | `sincronizacion` | `GET/POST /api/sincronizacion/oracle` y consulta del lote | HU-85. Permiso `importaciones.cargar`. No tumba el arranque si Oracle falta |
 | `validacion` | `GET /api/validacion` y `GET /api/validacion/{lote_id}` | Informe de encabezados y filas |
@@ -44,7 +44,7 @@ Esos tres contratos de autenticación no deben cambiar de ruta cuando entre un p
 | `parametros` | Valores de negocio editables |
 | `ubicaciones` | `geometry(Point, 4326)`, `lote_id` y `atributos_socio` al publicar. `cedula` y `correo` (migración 0007), nulos para las filas importadas y obligatorios en la ficha |
 | `lotes_importacion`, `intentos_carga`, `informes_validacion` | Carga, intento auditado e informe. El archivo vive en disco. Un lote `oracle` entra al mismo historial |
-| `lotes_sincronizacion`, `coac_zonas`, `coac_sucursales`, `coac_socios`, `coac_cartera`, `coac_visitas` | Corte de HU-85. HU-86 agrega PAR 30 y accesibilidad por zona; visitas quedan para HU-87 y HU-88 |
+| `lotes_sincronizacion`, `coac_zonas`, `coac_sucursales`, `coac_socios`, `coac_cartera`, `coac_visitas` | Corte de HU-85. HU-86 agrega PAR 30 y accesibilidad por zona. HU-88 calcula en el Dashboard los KPI de Negocios y de visitas. HU-87 (matriz de 4 cuadrantes) no entra en este corte |
 | `catalogos_proceso`, `ejecuciones_analisis`, `resultados_analisis`, `zonas_analisis` | Índice de concentración. Solo entra lo necesario para el ranking |
 | `limites_provinciales` | Contorno ADM1 de Ecuador, `geometry(MultiPolygon, 4326)`. Fuente en `backend/app/recursos/geografia/FUENTE.md` |
 | `cobertura_provincial` | Provincias con agencia. Se siembra desde `cobertura_inicial.json` y se edita con `parametros.editar` |
